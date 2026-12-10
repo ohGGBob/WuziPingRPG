@@ -68,6 +68,19 @@ test('nowInfo computes day/minutes/week',()=>{
   assert.equal(i.week>=1,true);
 });
 
+test('teaching week stays on the Monday of the term week',()=>{
+  assert.equal(new Date(2026,8,1).getDay(),2);
+  const monday=nowInfo(new Date(2026,8,7,9,0),'2026-09-01');
+  const tuesday=nowInfo(new Date(2026,8,8,9,0),'2026-09-01');
+  assert.equal(monday.week,2);
+  assert.equal(tuesday.week,2);
+  assert.equal(nowInfo(new Date(2026,8,7,8,0),'2026-09-07').week,1);
+  assert.equal(nowInfo(new Date(2026,8,13,8,0),'2026-09-07').week,1);
+  assert.equal(nowInfo(new Date(2026,8,14,8,0),'2026-09-07').week,2);
+  assert.equal(nowInfo(new Date(2026,8,7),'not-a-date').week,1);
+  assert.equal(nowInfo(new Date(2026,8,7),'2026-02-31').week,1);
+});
+
 test('currentStatus finds now and next',()=>{
   let s=scheduleSanitize(null);
   s=addCourse(s,{name:'高数',day:1,start:3,len:2}).sched; // 10:00-11:40
@@ -79,6 +92,7 @@ test('currentStatus finds now and next',()=>{
   assert.equal(before.now,null);
   assert.equal(before.next.course.name,'高数');
   assert.equal(before.next.deltaMin,200);
+  assert.equal(before.next.week,1);
 });
 
 test('currentStatus wraps to next day when none left',()=>{
@@ -87,11 +101,29 @@ test('currentStatus wraps to next day when none left',()=>{
   assert.equal(st.now,null);
   assert.equal(st.next.course.name,'体育');
   assert.equal(st.next.day,2);
+  assert.equal(st.next.week,1);
   assert.equal(st.next.deltaMin,null);
+});
+
+test('currentStatus crosses into the next teaching week instead of a class already held',()=>{
+  const onlyNextWeek=addCourse(scheduleSanitize(null),{name:'高数',day:1,start:1,len:2,weeks:[2]}).sched;
+  const sunday=currentStatus(onlyNextWeek,{day:7,minutes:1300,week:1});
+  assert.equal(sunday.next.course.name,'高数');
+  assert.equal(sunday.next.day,1);
+  assert.equal(sunday.next.week,2);
+  const everyWeek=addCourse(scheduleSanitize(null),{name:'英语',day:1,start:1,len:2}).sched;
+  const passed=currentStatus(everyWeek,{day:7,minutes:20,week:1});
+  assert.equal(passed.next.day,1);
+  assert.equal(passed.next.week,2);
+  const finished=currentStatus(everyWeek,{day:7,minutes:20,week:30});
+  assert.equal(finished.next,null);
 });
 
 test('fmtMin and weeksText',()=>{
   assert.equal(fmtMin(480),'08:00');
   assert.equal(weeksText(mk({})),'每周');
   assert.equal(weeksText(mk({weeks:[1,3,5]})),'1,3,5周');
+  assert.equal(weeksText(mk({weeks:[1,2,3,4,5,6,7]})),'1-7周');
+  assert.equal(weeksText(mk({weeks:[1,2,3,4,5,6,8]})),'1-6,8周');
+  assert.equal(weeksText(mk({weeks:[1,3,5,7,9,11,13]})),'1,3,5,7,9,11,13周');
 });

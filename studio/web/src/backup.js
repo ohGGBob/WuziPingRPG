@@ -38,10 +38,20 @@ export function parseBackup(raw){
 }
 
 /* 备份摘要：文件数/模块记录数，供导入前确认。 */
+function listLength(value){
+  if(Array.isArray(value))return value.length;
+  if(!value||typeof value!=='object')return 0;
+  /* 卡片本是 {cards}，错题本是 {items}。只认 items 时，恢复确认框会把真卡片显示成 0。 */
+  for(const key of ['items','cards','books','habits','exams','courses']){
+    if(Array.isArray(value[key]))return value[key].length;
+  }
+  return 0;
+}
+
 export function backupSummary(parsed){
   if(!parsed)return null;
   const s=parsed.snapshot;
-  const count=k=>Array.isArray(s[k])?s[k].length:(s[k]&&typeof s[k]==='object'&&Array.isArray(s[k].items)?s[k].items.length:(s[k]&&typeof s[k]==='object'&&Array.isArray(s[k].books)?s[k].books.length:(s[k]&&typeof s[k]==='object'&&Array.isArray(s[k].habits)?s[k].habits.length:(s[k]&&typeof s[k]==='object'&&Array.isArray(s[k].exams)?s[k].exams.length:(s[k]&&typeof s[k]==='object'&&Array.isArray(s[k].courses)?s[k].courses.length:0)))));
+  const count=k=>listLength(s[k]);
   return {
     files:s.files.length,
     cards:count('cards'),
