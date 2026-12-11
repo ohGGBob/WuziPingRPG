@@ -335,6 +335,8 @@ public final class OpenWorld {
         int r=regionAt(g.x,g.y);
         if(r!=lastRegion){lastRegion=r;if(r>=0)discover(g,r);}
         for(Camp c:CAMPS){
+            /* 净化后地图写成「已净化」，不能再往这个营地补人。 */
+            if((clearedCamps&(1<<c.id))!=0)continue;
             if(campCd[c.id]>0){campCd[c.id]-=dt;continue;}
             if(Game.dist(g.x,g.y,c.x,c.y)>420)continue;
             int alive=0;for(Game.Enemy e:g.enemies)if(e.id<0&&e.campId==c.id)alive++;

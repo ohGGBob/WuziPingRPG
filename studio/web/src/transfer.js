@@ -31,8 +31,9 @@ function delimiterCounts(line){
 }
 
 export function detectDelimiter(text){
-  const line=String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/).find(l=>l.trim())||'';
-  const counts=delimiterCounts(line);
+  /* 引号里的换行会把第一行截断。只看这一行时，后面的制表符被丢掉，整份 TSV 会按逗号拆。 */
+  const src=String(text||'').replace(/^\uFEFF/,'');
+  const counts=delimiterCounts(src);
   const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
   return ranked[0][1]>0?ranked[0][0]:',';
 }
