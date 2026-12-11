@@ -168,15 +168,22 @@ public final class PhoneActionPlan {
             int end=hostPort.indexOf(']');
             if(end<=1)return false;
             String rest=hostPort.substring(end+1);
-            return rest.isEmpty()||rest.matches(":[0-9]{1,5}");
+            if(rest.isEmpty())return true;
+            if(!rest.startsWith(":"))return false;
+            return validPort(rest.substring(1));
         }
         String host=hostPort;
         int colon=hostPort.lastIndexOf(':');
         if(colon>=0){
-            if(!hostPort.substring(colon+1).matches("[0-9]{1,5}"))return false;
+            if(!validPort(hostPort.substring(colon+1)))return false;
             host=hostPort.substring(0,colon);
         }
         return host.matches("[A-Za-z0-9][A-Za-z0-9.-]*");
+    }
+    private static boolean validPort(String port){
+        if(port==null||!port.matches("[0-9]{1,5}"))return false;
+        int value=Integer.parseInt(port);
+        return value>=1&&value<=65535;
     }
     private static String trimPoint(double value){
         String text=Double.toString(value);

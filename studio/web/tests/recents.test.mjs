@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   RECENTS_LIMIT,sanitizeRecent,sanitizeRecents,upsertRecent,removeRecent,
-  togglePinned,renameRecent,recentGroup,groupRecents,formatForPath
+  togglePinned,renameRecent,recentGroup,groupRecents,formatForPath,
+  formatForModuleResult,scanNotePlan
 } from '../src/recents.js';
 
 const now=new Date('2026-11-20T12:00:00+08:00').getTime();
@@ -91,6 +92,26 @@ test('stable module recents merge without adding duplicate rows',()=>{
   list=upsertRecent(list,{source:'scan',uri:'module:scan',title:'扫描文档',format:'document'},now);
   list=upsertRecent(list,{source:'scan',uri:'module:scan',title:'扫描文档',format:'document'},now+1);
   assert.equal(list.length,1);
+});
+
+test('photo projects are not recorded as images and a rescan can refresh an untouched note',()=>{
+  assert.equal(formatForModuleResult('photo',{mime:'image/jpeg',title:'a.jpg'}),'image');
+  assert.equal(formatForModuleResult('photo',{mime:'application/zip',title:'课堂.zip'}),'project');
+  assert.equal(formatForModuleResult('photo',{title:'下载 · Download/浮生图梦/scene.json'}),'project');
+  assert.equal(formatForModuleResult('photo',{title:'相册 · Pictures/浮生图梦/a.jpg'}),'image');
+  assert.equal(formatForModuleResult('photo',{title:'修图材料'}),'image');
+  assert.equal(formatForModuleResult('scan',{title:'讲义.pdf',mime:'application/pdf'}),'document');
+  const created=scanNotePlan([],'','  第一页\n');
+  assert.equal(created.action,'create');
+  assert.equal(created.text,'第一页');
+  const same=scanNotePlan([{path:'学习笔记/讲义.md',text:'第一页',savedText:'第一页'}],'学习笔记/讲义.md','第一页');
+  assert.equal(same.action,'keep');
+  const refresh=scanNotePlan([{path:'学习笔记/讲义.md',text:'第一页',savedText:'第一页'}],'学习笔记/讲义.md','第二页');
+  assert.equal(refresh.action,'replace');
+  assert.equal(refresh.text,'第二页');
+  const dirty=scanNotePlan([{path:'学习笔记/讲义.md',text:'我改过',savedText:'第一页'}],'学习笔记/讲义.md','第二页');
+  assert.equal(dirty.action,'keep');
+  assert.equal(dirty.dirty,true);
 });
 
 test('later empty metadata does not erase a successful recent',()=>{

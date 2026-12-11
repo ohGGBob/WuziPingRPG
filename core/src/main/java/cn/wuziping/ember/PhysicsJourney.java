@@ -236,17 +236,16 @@ public final class PhysicsJourney {
             projectileX+=projectileVX*dt;
             projectileY+=projectileVY*dt;
             
-            // 检查命中
-            for(int i=0;i<3;i++){
-                if(i<targetHits)continue; // 已命中的跳过
-                float tx=TARGETS[i][0],ty=TARGETS[i][1];
+            /* 只认下一个靶。以前 i<targetHits 会跳过前面的靶，却仍接受后面的靶，
+               于是打中 2 号靶会把 1 号靶涂绿，连打 3 号靶三次也能过关。 */
+            if(targetHits>=0&&targetHits<TARGETS.length){
+                float tx=TARGETS[targetHits][0],ty=TARGETS[targetHits][1];
                 if(Game.dist(projectileX,projectileY,tx,ty)<35){
                     targetHits++;
                     projectileActive=false;
                     g.vfx.ring(tx,ty,0xffffeb3b,20,50);
                     g.announce("命中目标 "+targetHits+"/3");
                     if(targetHits>=3)complete(g);
-                    break;
                 }
             }
             
@@ -450,8 +449,20 @@ public final class PhysicsJourney {
             }
         }
         temperature=newTemp;
-        
-        // 检查热平衡（中心区域温度变化小于阈值）
+
+        /* 站在格子上会把那一格往 50℃ 加热，到 50℃ 就停。
+           以前每秒固定加 10℃，中心从 20℃ 冲到 100℃，在 45–55℃ 只停留约 1.7 秒，
+           而通关要稳住 3 秒，按说明站在中心无法过关。热源和热汇仍由上面的差分保持。 */
+        int cellX=(int)(g.x/WIDTH*HEAT_COLS);
+        int cellY=(int)(g.y/HEIGHT*HEAT_ROWS);
+        if(cellX>=0&&cellX<HEAT_COLS&&cellY>=0&&cellY<HEAT_ROWS
+                &&!(cellX==heatSourceX&&cellY==heatSourceY)
+                &&!(cellX==heatSinkX&&cellY==heatSinkY)){
+            float current=temperature[cellX][cellY];
+            if(current<50f)temperature[cellX][cellY]=Math.min(50f,current+dt*12f);
+        }
+
+        // 检查热平衡（中心区域温度接近 50℃）
         float centerTemp=temperature[HEAT_COLS/2][HEAT_ROWS/2];
         boolean balanced=Math.abs(centerTemp-50)<5;
         
@@ -463,13 +474,6 @@ public final class PhysicsJourney {
             }
         }else{
             equilibriumTime=0;
-        }
-        
-        // 玩家移动影响热传导（靠近时加速）
-        int cellX=(int)(g.x/WIDTH*HEAT_COLS);
-        int cellY=(int)(g.y/HEIGHT*HEAT_ROWS);
-        if(cellX>=0&&cellX<HEAT_COLS&&cellY>=0&&cellY<HEAT_ROWS){
-            temperature[cellX][cellY]=Game.clamp(temperature[cellX][cellY]+dt*10,0,100);
         }
     }
     

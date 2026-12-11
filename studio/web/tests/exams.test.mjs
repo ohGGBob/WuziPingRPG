@@ -10,6 +10,9 @@ test('daysUntil counts calendar days',()=>{
   assert.equal(daysUntil('2026-12-14',NOW),30);
   assert.equal(daysUntil('2026-11-13',NOW),-1);
   assert.ok(Number.isNaN(daysUntil('bad',NOW)));
+  assert.ok(Number.isNaN(daysUntil('2026-02-31',NOW)));
+  assert.ok(Number.isNaN(daysUntil('2026-02-29',NOW)));
+  assert.equal(daysUntil('2024-02-29',new Date(2024,1,1)),28);
 });
 
 test('todayStr pads',()=>{
@@ -31,6 +34,8 @@ test('addExam rejects blank/bad date/dup',()=>{
   assert.equal(r.ok,true);
   assert.equal(addExam(r.store,'','2026-12-20').ok,false);
   assert.equal(addExam(r.store,'x','bad').ok,false);
+  assert.equal(addExam(r.store,'x','2026-02-31').ok,false);
+  assert.equal(examsSanitize({exams:[{name:'闰日',date:'2026-02-31'}]}).exams.length,0);
   assert.equal(addExam(r.store,'执业医考','2026-12-20').dup,true);
 });
 

@@ -50,7 +50,9 @@ public final class StoryTests {
         g.potions=3;at(g,3);g.story.talk(g,3);finishDialogue(g,0);close(g);check(g.potions==4&&g.gold==40,"Apothecary purchase updates stock and wallet");
         g.potions=5;g.story.talk(g,3);finishDialogue(g,0);close(g);check(g.potions==5&&g.gold==40,"Full potion bag does not consume gold");
         g.kills=11;g.story.talk(g,3);finishDialogue(g,1);close(g);check(!g.story.sideClaimed,"Supply quest rejects incomplete requirements");
-        g.kills=12;g.story.talk(g,3);finishDialogue(g,1);close(g);check(g.story.sideClaimed&&g.gold==70,"Supply quest grants completion reward");
+        g.potions=5;g.kills=12;int sideGold=g.gold;g.story.talk(g,3);finishDialogue(g,1);close(g);
+        check(!g.story.sideClaimed&&g.gold==sideGold&&g.potions==5,"Full potion bag keeps the supply quest for later");
+        g.potions=3;g.story.talk(g,3);finishDialogue(g,1);close(g);check(g.story.sideClaimed&&g.gold==70&&g.potions==5,"Supply quest grants completion reward");
         g.story.talk(g,3);finishDialogue(g,1);close(g);check(g.gold==70,"Supply quest reward is idempotent");
         at(g,5);g.hp=35;g.story.talk(g,5);finishDialogue(g,0);close(g);check(g.hp==g.maxHp&&g.gold==60,"Inn restores health after payment");
         g.story.talk(g,5);finishDialogue(g,0);close(g);check(g.gold==60,"Inn does not charge an already healthy traveller");

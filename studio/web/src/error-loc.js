@@ -48,6 +48,13 @@ export function parseErrorLocation(line){
   return null;
 }
 
+/* 警告正文里出现 “error handling” 这类词，不能抢走后面真正的 error 行。 */
+function isPrimaryError(line){
+  if(/:\s*(?:warning|note)\s*:/i.test(line))return false;
+  if(/:\s*(?:fatal\s+)?error\s*:/i.test(line))return true;
+  return /(?:^|[^\w.])[A-Za-z]+Error\b|错误/.test(line);
+}
+
 /* 从整段输出里挑第一个 error 行定位（没有 error 就取第一个可定位行）。 */
 export function firstErrorLocation(text){
   if(typeof text!=='string'||!text)return null;
@@ -56,7 +63,7 @@ export function firstErrorLocation(text){
   for(const line of lines){
     const loc=parseErrorLocation(line);
     if(!loc)continue;
-    if(/\berror\b|Error|错误/i.test(line))return loc;
+    if(isPrimaryError(line))return loc;
     if(!fallback)fallback=loc;
   }
   return fallback;

@@ -32,6 +32,14 @@ test('system paths, URLs and pseudo-files are not linkable',()=>{
   assert.equal(parseErrorLocation(null),null);
 });
 
+test('a warning that mentions error does not hide the later diagnostic',()=>{
+  const text=[
+    'main.cpp:1:1: warning: error handling is unused',
+    'main.cpp:9:3: error: expected ;'
+  ].join('\n');
+  assert.deepEqual(firstErrorLocation(text),{path:'main.cpp',line:9,column:3});
+});
+
 test('firstErrorLocation prefers an error line over notes',()=>{
   const text=[
     'main.cpp:1:1: note: something',

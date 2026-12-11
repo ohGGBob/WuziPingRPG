@@ -86,42 +86,60 @@ export function coursesOnDay(sched,day,week){
     .sort((a,b)=>a.start-b.start||a.id-b.id);
 }
 
-/* 由日期与开学日推算 {day,minutes,week}。 */
+/* 本地日历日序号，避开夏令时把相邻午夜差成 23 或 25 小时。 */
+function dayNumber(date){
+  return Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/DAYMS);
+}
+/* 由日期与开学日推算 {day,minutes,week}。
+   教学周从开学日所在的周一开始，到周日结束。开学日不是周一时，
+   不能按「距开学日的天数 ÷ 7」进位，否则同一日历周会在周中改周次。 */
 export function nowInfo(date,termStart){
   const d=date instanceof Date?date:new Date(date);
   const day=((d.getDay()+6)%7)+1;
   const minutes=d.getHours()*60+d.getMinutes();
   let week=1;
-  if(termStart){
-    const t=new Date(termStart+'T00:00:00');
-    const a=new Date(d.getFullYear(),d.getMonth(),d.getDate());
-    week=clamp(Math.floor((a-t)/(7*DAYMS))+1,1,30);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(termStart||'')){
+    const [y,m,dayOfMonth]=termStart.split('-').map(Number);
+    const t=new Date(y,m-1,dayOfMonth);
+    if(t.getFullYear()===y&&t.getMonth()===m-1&&t.getDate()===dayOfMonth){
+      const termMonday=new Date(y,m-1,dayOfMonth-((t.getDay()+6)%7));
+      const today=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+      week=clamp(Math.floor((dayNumber(today)-dayNumber(termMonday))/7)+1,1,30);
+    }
   }
   return {day,minutes,week};
 }
 
-/* 正在上 / 下一节课。next 带 day 与 deltaMin（今天为分钟差，跨天为 null）。 */
+/* 正在上 / 下一节课。next 带 day、week 与 deltaMin（今天为分钟差，跨天为 null）。
+   今天没有后续课时，向后找最多 7 天；跨过周日时周次 +1，不再把本周已经上过的课当成下一节。 */
 export function currentStatus(sched,info){
   const s=scheduleSanitize(sched);
-  const today=coursesOnDay(s,info.day,info.week);
+  const src=info&&typeof info==='object'?info:{};
+  const day=clamp(Math.round(num(src.day,1)),1,7);
+  const minutes=clamp(Math.round(num(src.minutes,0)),0,24*60-1);
+  const week=clamp(Math.round(num(src.week,1)),1,30);
+  const today=coursesOnDay(s,day,week);
   let now=null,next=null;
   for(const c of today){
     const [ps,pe]=PERIODS[c.start-1];
     const end=PERIODS[c.start+c.len-2]?PERIODS[c.start+c.len-2][1]:pe;
-    if(info.minutes>=ps&&info.minutes<end){now=c;break;}
+    if(minutes>=ps&&minutes<end){now=c;break;}
   }
   for(const c of today){
     const ps=PERIODS[c.start-1][0];
-    if(ps>info.minutes){next={course:c,day:info.day,deltaMin:ps-info.minutes};break;}
+    if(ps>minutes){next={course:c,day,deltaMin:ps-minutes,week};break;}
   }
   if(!next){
     for(let off=1;off<=7;off++){
-      const day=((info.day-1+off)%7)+1;
-      const list=coursesOnDay(s,day,info.week);
-      if(list.length){next={course:list[0],day,deltaMin:null};break;}
+      const cursor=day-1+off;
+      const nextDay=cursor%7+1;
+      const nextWeek=week+Math.floor(cursor/7);
+      if(nextWeek>30)break;
+      const list=coursesOnDay(s,nextDay,nextWeek);
+      if(list.length){next={course:list[0],day:nextDay,deltaMin:null,week:nextWeek};break;}
     }
   }
-  return {now,next,week:info.week,day:info.day};
+  return {now,next,week,day};
 }
 
 export function fmtMin(m){
@@ -130,6 +148,18 @@ export function fmtMin(m){
 }
 export function weeksText(c){
   if(!c.weeks.length)return '每周';
-  if(c.weeks.length>6)return c.weeks[0]+'-'+c.weeks[c.weeks.length-1]+'周';
-  return c.weeks.join(',')+'周';
+  const weeks=c.weeks;
+  const contiguous=weeks.every((w,i)=>i===0||w===weeks[i-1]+1);
+  if(weeks.length>6&&contiguous)return weeks[0]+'-'+weeks[weeks.length-1]+'周';
+  if(weeks.length<=6)return weeks.join(',')+'周';
+  /* 超过 6 周但不连续时，不能收成首尾区间，否则没排的周也会被说成要上课。 */
+  const parts=[];
+  let i=0;
+  while(i<weeks.length){
+    let j=i;
+    while(j+1<weeks.length&&weeks[j+1]===weeks[j]+1)j++;
+    parts.push(j===i?String(weeks[i]):weeks[i]+'-'+weeks[j]);
+    i=j+1;
+  }
+  return parts.join(',')+'周';
 }

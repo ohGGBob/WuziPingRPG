@@ -12,6 +12,10 @@ test('detectDelimiter picks tab/comma/semicolon/pipe',()=>{
   assert.equal(detectDelimiter('a;b\n1;2'),';');
   assert.equal(detectDelimiter('a|b\n1|2'),'|');
   assert.equal(detectDelimiter('single'),',');
+  assert.equal(detectDelimiter('"你好,世界,同学"\t背面\n第二\t行'),'\t');
+  assert.equal(detectDelimiter('"say ""hi, there"""\tback'),'\t');
+  assert.equal(detectDelimiter('"你好\n世界"\t背面\n第二\t行'),'\t');
+  assert.deepEqual(parseDelimited('"你好\n世界"\t背面\n第二\t行'),[['你好\n世界','背面'],['第二','行']]);
 });
 
 test('parseDelimited handles quotes, escaped quotes, embedded newline and BOM',()=>{

@@ -12,11 +12,30 @@ export const CARD_HEADERS=['front','back','ease','interval','reps','due','lapses
 export const MISTAKE_HEADERS=['subject','title','question','answer','reason','mastery'];
 
 /* ---------- CSV 解析（RFC4180 风格：双引号包裹、"" 转义、字段内换行） ---------- */
+function delimiterCounts(line){
+  const counts={',':0,'\t':0,';':0,'|':0};
+  let inQuotes=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(inQuotes){
+      if(ch==='"'){
+        if(line[i+1]==='"')i++;
+        else inQuotes=false;
+      }
+      continue;
+    }
+    if(ch==='"'){inQuotes=true;continue;}
+    if(Object.prototype.hasOwnProperty.call(counts,ch))counts[ch]++;
+  }
+  return counts;
+}
+
 export function detectDelimiter(text){
-  const line=String(text||'').split(/\r?\n/).find(l=>l.trim())||'';
-  const counts=[[',',(line.match(/,/g)||[]).length],['\t',(line.match(/\t/g)||[]).length],[';',(line.match(/;/g)||[]).length],['|',(line.match(/\|/g)||[]).length]];
-  counts.sort((a,b)=>b[1]-a[1]);
-  return counts[0][1]>0?counts[0][0]:',';
+  /* 引号里的换行会把第一行截断。只看这一行时，后面的制表符被丢掉，整份 TSV 会按逗号拆。 */
+  const src=String(text||'').replace(/^\uFEFF/,'');
+  const counts=delimiterCounts(src);
+  const ranked=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  return ranked[0][1]>0?ranked[0][0]:',';
 }
 
 export function parseDelimited(text,delimiter){
