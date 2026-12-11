@@ -80,6 +80,23 @@ public final class StudioFilesTests {
         in.text="hello";
         check(PhoneActionPlan.prepare("shareText",in).ok&&"android.intent.action.SEND".equals(PhoneActionPlan.intentAction("shareText")),"share is ACTION_SEND");
         check(PhoneActionPlan.isPhoneTool("deviceContext")&&!PhoneActionPlan.isPhoneTool("deleteFiles"),"phone tool set does not include deletion");
+        in=new PhoneActionPlan.Input();
+        in.url="https://example.com:65535/a";
+        check(PhoneActionPlan.prepare("openUrl",in).ok,"the highest TCP port is accepted");
+        in.url="https://example.com:65536/a";
+        check(!PhoneActionPlan.prepare("openUrl",in).ok,"ports above 65535 are rejected");
+        in.url="https://example.com:0/a";
+        check(!PhoneActionPlan.prepare("openUrl",in).ok,"port 0 is rejected");
+        in.url="http://[::1]:99999/";
+        check(!PhoneActionPlan.prepare("openUrl",in).ok,"IPv6 ports above 65535 are rejected");
+        in.url="https://example.com:443/a?q=1";
+        check(PhoneActionPlan.prepare("openUrl",in).ok,"ordinary https ports still pass");
+        String tooBig="";
+        try{TextFiles.read(new ByteArrayInputStream(new byte[32]),12);}catch(IOException expected){tooBig=expected.getMessage();}
+        check(tooBig.contains("12")&&!tooBig.contains("2 MB"),"a small read limit is not described as 2 MB");
+        String eight="";
+        try{TextFiles.read(new ByteArrayInputStream(new byte[8*1024*1024+1]),8*1024*1024);}catch(IOException expected){eight=expected.getMessage();}
+        check(eight.contains("8 MB")&&!eight.contains("2 MB"),"an 8 MB read limit names 8 MB");
         System.out.println("ALL "+count+" STUDIO IO CHECKS PASSED");
     }
 }

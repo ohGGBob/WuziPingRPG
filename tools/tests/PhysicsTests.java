@@ -89,6 +89,13 @@ public final class PhysicsTests {
         Game graduate=town();graduate.physics.active=true;graduate.physics.level=4;graduate.physics.solved=31;
         byte[] format7=LegacySaves.snapshot(graduate,7);Game upgraded=Game.load(new ByteArrayInputStream(format7));
         check(format7[7]==7&&upgraded.physics.launchAngle==45&&upgraded.physics.launchPower==50&&upgraded.arsenal.owned(6),"Format 7 graduates migrate with default setup and receive the weapon");
+        g=workshop();
+        g.physics.level=4;g.physics.solved=0;g.physics.resetState();g.physics.active=true;
+        int heatX=PhysicsJourney.HEAT_COLS/2,heatY=PhysicsJourney.HEAT_ROWS/2;
+        g.x=(heatX+.5f)*PhysicsJourney.WIDTH/PhysicsJourney.HEAT_COLS;
+        g.y=(heatY+.5f)*PhysicsJourney.HEIGHT/PhysicsJourney.HEAT_ROWS;
+        for(int i=0;i<60*12;i++)g.physics.tick(g,1f/60f);
+        check(g.physics.cleared()&&g.physics.thermalEquilibrium,"Standing on the center cell holds the heat maze near 50C long enough to clear");
         g=workshop();g.physics.level=0;capture=new Capture();new Scene().draw(capture,g,1);
         check(capture.words.contains("物理 · 发现札记")==false&&capture.words.contains("发射参数"),"Workshop HUD shows the launch parameter panel on the projectile range");
         System.out.println("ALL "+count+" PHYSICS WORKSHOP CHECKS PASSED");

@@ -137,6 +137,22 @@ export function parseToolCalls(text){
   }
   return out;
 }
+/* 定时任务在原生侧用毫秒，并且必须晚于现在。模型常给 Unix 秒或 ISO 时间，
+   Number("2026-12-12T09:00:00") 是 NaN，原先会变成 0，宿主就报「时间必须晚于现在」。 */
+function taskInstant(value){
+  if(typeof value==='string'){
+    const trimmed=value.trim();
+    if(/^\d+(?:\.\d+)?$/.test(trimmed))value=Number(trimmed);
+    else{
+      const parsed=Date.parse(trimmed);
+      return Number.isFinite(parsed)&&parsed>0?Math.round(parsed):0;
+    }
+  }
+  const n=Number(value);
+  if(!Number.isFinite(n)||n<=0)return 0;
+  if(n>=1e9&&n<1e12)return Math.round(n*1000);
+  return Math.round(n);
+}
 /* Models often emit phone numbers as JSON numbers. Only a non-negative safe
    integer is coerced: a minus is not a formatting hyphen (the strip below would
    turn -13800138000 into 13800138000), and an unsafe integer rounds to a
@@ -172,7 +188,7 @@ export function prepareToolArgs(name,raw){
     case 'scheduleTask':{
       const action=s(args.action,20);
       if(!alarmAllows(action))return {ok:false,error:'定时任务只支持 remind、dailyLog、scanReport，不会代发短信或删除文件。'};
-      return {ok:true,args:{at:Number(args.at)||0,action}};
+      return {ok:true,args:{at:taskInstant(args.at),action}};
     }
     case 'cancelTask':return {ok:true,args:{id:s(args.id,80)}};
     case 'openUrl':{
