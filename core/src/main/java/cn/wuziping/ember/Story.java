@@ -176,7 +176,9 @@ public final class Story {
             case SIDE:
                 if(sideClaimed){reply(g,3,"这份补给已经交给你了。路上当心。");break;}
                 if(g.kills<12){reply(g,3,"清路还没有完成。等击败十二只魔物后再来，我会替你留着。");break;}
-                sideClaimed=true;g.gold+=30;g.potions=Math.min(5,g.potions+2);reply(g,3,"采药人说路上安全多了。三十枚金币和两瓶药剂，愿你用得上。");break;
+                /* 药袋上限 5。满袋时如果仍然记成已领取，玩家拿不到答应的两瓶，而且不能再来取。 */
+                if(g.potions>3){reply(g,3,"药袋至少要空出两格，才能收下这两瓶药剂。清路的报酬还给你留着。");break;}
+                sideClaimed=true;g.gold+=30;g.potions+=2;reply(g,3,"采药人说路上安全多了。三十枚金币和两瓶药剂，愿你用得上。");break;
             case ENTER:enterForest(g);break;
             case RETURN:enterTown(g);break;
             default:break;
