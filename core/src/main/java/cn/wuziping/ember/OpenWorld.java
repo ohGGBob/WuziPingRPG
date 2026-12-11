@@ -351,7 +351,17 @@ public final class OpenWorld {
     private void spawnCampEnemy(Game g,Camp c,float a,float b){
         int type=c.tier>=4?(g.rand()<.4?2:g.rand()<.5?3:1):c.tier>=3?(g.rand()<.25?2:g.rand()<.5?3:1):c.tier==2?(g.rand()<.4?2:g.rand()<.6?1:0):0;
         float hp=(type==2?75:type==3?42:type==1?26:30)*(1+c.tier*.5f);
-        Game.Enemy e=new Game.Enemy(type,-1-c.id,a,b,hp);
+        /* 同一营地以前共用 id=-1-营地号。穿透弹用 id 记「已经打过」，
+           打中一只就把这一营剩下的都跳过。每只活着的敌人要有自己的负数 id。 */
+        int serial=1,id=-(c.id*1000+serial);
+        boolean taken=true;
+        while(taken&&serial<10000){
+            id=-(c.id*1000+serial);
+            taken=false;
+            for(Game.Enemy existing:g.enemies)if(existing.id==id){taken=true;break;}
+            if(taken)serial++;
+        }
+        Game.Enemy e=new Game.Enemy(type,id,a,b,hp);
         e.campId=c.id;e.homeX=c.x;e.homeY=c.y;
         g.enemies.add(e);
     }
@@ -470,7 +480,7 @@ public final class OpenWorld {
         int r=regionAt(g.x,g.y);
         if(r>=0&&!REGIONS[r].settlement()){
             int done=0;for(Camp c:CAMPS)if(c.region==r)done+=campProgress[c.id];
-            boolean clean=(clearedCamps&(1<<ruinCamp(r)))!=0;
+            boolean clean=regionCampsClear(r);
             String shortName=r==RUIN_MED?"中山医大遗址":r==RUIN_ANCIENT?"上古遗址":r==SUNKEN_MING?"沉沦明土":"明神都遗宫";
             return clean?shortName+" 已净化 · 残垣归于寂静":"清剿"+shortName+"的敌营 "+Math.min(8,done)+"/8";
         }
@@ -479,7 +489,15 @@ public final class OpenWorld {
         if(r>=0&&stage[r]==0)return "与"+city+"的居民交谈";
         return "自由探索 · 五校区两遗址与沉沦大明";
     }
-    private int ruinCamp(int region){for(Camp c:CAMPS)if(c.region==region)return c.id;return 0;}
+    /** 一座区域里的营地要全部打满，才算「已净化」。只看第一座会把第二座还在刷的区域说成安静了。 */
+    private boolean regionCampsClear(int region){
+        boolean any=false;
+        for(Camp c:CAMPS)if(c.region==region){
+            any=true;
+            if((clearedCamps&(1<<c.id))==0)return false;
+        }
+        return any;
+    }
 
     /* ---------- 存档 ---------- */
     public void write(DataOutputStream o)throws IOException{
