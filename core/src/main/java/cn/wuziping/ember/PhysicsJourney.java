@@ -236,17 +236,16 @@ public final class PhysicsJourney {
             projectileX+=projectileVX*dt;
             projectileY+=projectileVY*dt;
             
-            // 检查命中
-            for(int i=0;i<3;i++){
-                if(i<targetHits)continue; // 已命中的跳过
-                float tx=TARGETS[i][0],ty=TARGETS[i][1];
+            /* 只认下一个靶。以前 i<targetHits 会跳过前面的靶，却仍接受后面的靶，
+               于是打中 2 号靶会把 1 号靶涂绿，连打 3 号靶三次也能过关。 */
+            if(targetHits>=0&&targetHits<TARGETS.length){
+                float tx=TARGETS[targetHits][0],ty=TARGETS[targetHits][1];
                 if(Game.dist(projectileX,projectileY,tx,ty)<35){
                     targetHits++;
                     projectileActive=false;
                     g.vfx.ring(tx,ty,0xffffeb3b,20,50);
                     g.announce("命中目标 "+targetHits+"/3");
                     if(targetHits>=3)complete(g);
-                    break;
                 }
             }
             

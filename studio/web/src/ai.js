@@ -169,6 +169,11 @@ export function validHttpUrl(url){
     const u=new URL(v);
     if(u.username||u.password)return false;
     if(u.protocol!=='http:'&&u.protocol!=='https:')return false;
+    /* URL 解析接受 :0。端口 0 不是可用的 http 端口，原生侧也会拒绝。 */
+    if(u.port){
+      const port=Number(u.port);
+      if(!Number.isInteger(port)||port<1||port>65535)return false;
+    }
     return !!u.hostname;
   }catch(e){return false;}
 }

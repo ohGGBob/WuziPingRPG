@@ -85,6 +85,9 @@ test('phone arguments are narrowed and cannot grow a send flag', () => {
   assert.equal(validHttpUrl('file:///sdcard/a.txt'), false);
   assert.equal(validHttpUrl('https://user:secret@example.com/a'), false);
   assert.equal(validHttpUrl('https://example.com:443/a?q=1'), true);
+  assert.equal(validHttpUrl('https://example.com:0/a'), false);
+  assert.equal(validHttpUrl('https://example.com:00000/a'), false);
+  assert.equal(prepareToolArgs('openUrl', { url: 'https://example.com:0/a' }).ok, false);
   const url = prepareToolArgs('openUrl', { url: 'https://example.com/docs' });
   assert.equal(url.ok, true);
   assert.equal(url.args.url, 'https://example.com/docs');
