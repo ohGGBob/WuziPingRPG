@@ -131,8 +131,13 @@ public final class BodyJourney {
     }
     public void claim(Game g,int i){
         if(g.inTown()||i<organ*2||i>=organ*2+2||supply[i]!=2||Game.dist(g.x,g.y,supplyX[i],supplyY[i])>=19)return;
+        /* 药袋上限 5。满袋时如果先把箱子记成已拾取，公告仍写「药剂 +1」，玩家再也拿不到这瓶。 */
+        if(i%2==0&&g.potions>=5){
+            if(!"药袋已满 · 先用掉一瓶，这个箱子还留在原地。".equals(g.bannerText))g.announce("药袋已满 · 先用掉一瓶，这个箱子还留在原地。");
+            return;
+        }
         supply[i]=3;
-        if(i%2==0){g.potions=Math.min(5,g.potions+1);g.hp=Math.min(g.maxHp,g.hp+g.maxHp*.25f);g.announce("药品补给 · 药剂 +1 / 生命恢复 25%");}
+        if(i%2==0){g.potions++;g.hp=Math.min(g.maxHp,g.hp+g.maxHp*.25f);g.announce("药品补给 · 药剂 +1 / 生命恢复 25%");}
         else{int rank=Math.min(4,organ+1);g.arsenal.unlock(g,Math.min(5,organ+1));g.attack+=4;weaponLevel=Math.max(weaponLevel,rank);g.announce("武器补给 · "+weapon()+" / 攻击 +4");}
         if(g.sounds.size()<32)g.sounds.add("pickup");
         g.vfx.burst(supplyX[i],supplyY[i],i%2==0?0xff9ed4c8:0xffe8c27a,16,52,.5f,3.2f);g.vfx.kick(1.6f);

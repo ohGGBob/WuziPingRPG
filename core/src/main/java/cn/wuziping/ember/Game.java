@@ -172,7 +172,11 @@ public final class Game {
             if(spawnTimer<=0){spawnNext();spawnTimer=Math.max(.6f,1.65f-wave*.15f);}
         } else if(enemies.isEmpty()){
             if(wave==FINAL_WAVE){finish(true);}
-            else {intermission=4;hp=Math.min(maxHp,hp+15);potions=Math.min(5,potions+1);gold+=15;announce("区域净化 · 恢复生命，补给药剂");sound("level");}
+            else {intermission=4;hp=Math.min(maxHp,hp+15);gold+=15;
+                /* 药袋已满时不能再加一瓶。公告仍写「补给药剂」的话，这一波已经过去，玩家对不上数。 */
+                if(potions<5){potions++;announce("区域净化 · 恢复生命，补给药剂");}
+                else announce("区域净化 · 恢复生命");
+                sound("level");}
         }
     }
     private void move(float dx,float dy){

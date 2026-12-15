@@ -24,7 +24,10 @@ public final class GameTests {
         int before=g.pendingUpgrades;g.choose(0);check(g.pendingUpgrades==before-1,"Exactly one upgrade is consumed");while(g.pendingUpgrades>0)g.choose(0);check(g.mode==Game.PLAY,"Game resumes after all pending upgrades");
         g=fresh();g.pause();x=g.x;input=new Game.Input();input.mx=1;g.update(.05f,input);check(g.x==x&&g.elapsed==0,"Pause freezes movement and game time");
         g=fresh();g.wave=4;g.waveSpawned=g.waveTarget();g.update(.05f,new Game.Input());check(g.intermission>0,"Clearing a wave starts a supply intermission");
+        check(g.potions==4&&g.bannerText.contains("补给药剂"),"Wave clear supplies a potion when the bag has room");
         for(int i=0;i<85;i++)g.update(.05f,new Game.Input());check(g.wave==5,"Intermission advances to boss wave");
+        g=fresh();g.potions=5;int goldBefore=g.gold;g.wave=4;g.waveSpawned=g.waveTarget();g.update(.05f,new Game.Input());
+        check(g.intermission>0&&g.potions==5&&g.gold==goldBefore+15&&!g.bannerText.contains("补给药剂"),"Full potion bag clears the wave without claiming a bottle");
         g=fresh();g.wave=5;g.waveSpawned=g.waveTarget();g.update(.016f,new Game.Input());check(g.mode==Game.VICTORY&&!g.activeRun,"Final wave clear ends in victory");
         int bank=g.bank;g.finish(true);check(g.bank==bank,"Finish rewards cannot be granted twice");
         g=fresh();g.hurt(1000,"test");check(g.mode==Game.DEAD&&!g.activeRun&&g.totalRuns==1,"Lethal damage finalizes a run");

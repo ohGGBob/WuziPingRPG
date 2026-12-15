@@ -40,7 +40,8 @@ public final class BodyTests {
         float fall=g.body.fall[0];g.body.returnTown(g);for(int i=0;i<100;i++)g.update(.05f,new Game.Input());check(g.body.fall[0]==fall,"Airdrop descent freezes in the campus hub");g.body.enter(g);
         for(int i=0;i<60;i++)g.update(.05f,new Game.Input());check(g.body.supply[0]==2,"Crate reaches landed state after descent");
         g.x=640;g.y=700;g.body.claim(g,0);check(g.body.supply[0]==2,"Landed crate requires physical pickup proximity");
-        g.x=g.body.supplyX[0];g.y=g.body.supplyY[0];g.hp=30;g.body.claim(g,0);check(g.body.supply[0]==3&&g.potions==5&&g.hp==55,"Nearby medicine crate supplies potion and quarter-health recovery");
+        g.potions=5;g.x=g.body.supplyX[0];g.y=g.body.supplyY[0];g.body.claim(g,0);check(g.body.supply[0]==2&&g.potions==5,"Full potion bag leaves the medicine crate for later");
+        g.potions=4;g.hp=30;g.body.claim(g,0);check(g.body.supply[0]==3&&g.potions==5&&g.hp==55,"Nearby medicine crate supplies potion and quarter-health recovery");
         g.hp=30;g.body.claim(g,0);check(g.hp==30,"Claimed medicine cannot be replayed for healing");
         for(int i=0;i<4;i++)kill(g);check(g.body.supply[1]==1,"Eighth defeat schedules a weapon airdrop");
         g.body.fall[1]=0;g.body.tick(g,0);g.x=g.body.supplyX[1];g.y=g.body.supplyY[1];float atk=g.attack;g.body.claim(g,1);
