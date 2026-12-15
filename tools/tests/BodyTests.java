@@ -29,6 +29,9 @@ public final class BodyTests {
         g.x=480;g.y=112;g.story.interact(g);close(g);check(g.inTown()&&!g.body.briefed,"Vessel gate rejects a missing briefing");
         accept(g);check(g.body.briefed&&g.gold==20&&g.potions==4,"Briefing grants starting supplies once");
         g.story.talk(g,0);close(g);check(g.gold==20&&g.potions==4,"Repeated briefings cannot farm supplies");
+        Game held=fresh();held.potions=5;accept(held);
+        check(!held.body.briefed&&held.gold==0&&held.potions==5&&held.bannerText.contains("还留着"),"Full bag does not consume the promised briefing supplies");
+        held.potions=4;accept(held);check(held.body.briefed&&held.gold==20&&held.potions==5,"Briefing waits until the promised potion fits");
         g.body.enter(g);check(g.inBody()&&g.wave==1&&g.body.transit>0,"Blood vessel enters first organ and starts transit visual");
         for(int i=0;i<8;i++)geometry(i);
         g=field();g.body.organ=2;g.wave=3;g.body.cured=3;g.x=400;g.y=340;g.spawnEnemy(0,400,260);Game.Enemy seeker=g.enemies.get(0);
@@ -53,7 +56,9 @@ public final class BodyTests {
         final ArrayList<String> text=new ArrayList<>();new Scene().draw(new Painter(){public void rect(float x,float y,float w,float h,int color){}public void oval(float x,float y,float w,float h,int color){}public void line(float x,float y,float a,float b,float width,int color){}public void text(String s,float x,float y,float size,int color,int align){text.add(s);}public void image(String name,int sx,int sy,int sw,int sh,float x,float y,float w,float h,float alpha,boolean flip){}},g,2);
         check(text.contains("《病入膏肓》"),"Actual death renderer displays the requested exact Chinese title");
         g=field();g.waveSpawned=g.waveTarget();g.waveKilled=g.waveTarget();g.hp=20;float previousMax=g.maxHp;int previousGold=g.gold;g.update(.05f,new Game.Input());
-        check(g.body.cleared()&&g.gold==previousGold+30&&g.maxHp==previousMax+10&&g.hp==g.maxHp&&g.potions==5,"First region clear grants its exact coin, vitality, healing and potion rewards");
+        check(g.body.cleared()&&g.gold==previousGold+30&&g.maxHp==previousMax+10&&g.hp==g.maxHp&&g.potions==5&&g.bannerText.contains("药剂 +1"),"First region clear grants its exact coin, vitality, healing and potion rewards");
+        g=field();g.potions=5;g.waveSpawned=g.waveTarget();g.waveKilled=g.waveTarget();previousGold=g.gold;previousMax=g.maxHp;g.update(.05f,new Game.Input());
+        check(g.body.cleared()&&g.potions==5&&g.gold==previousGold+30&&g.maxHp==previousMax+10&&g.bannerText.contains("药袋已满")&&!g.bannerText.contains("药剂 +1"),"Full bag still clears the organ and does not claim the potion");
         g=field();g.body.supply[0]=3;g.body.kills[0]=4;g.invuln=0;g.hurt(10000,"test");g.body.recover(g);check(g.body.supply[0]==3&&g.body.kills[0]==4,"Death retry preserves claimed airdrops and lifetime organ milestones");
         // Play the real spawn/update loop across all five organs, including actual boss spawn.
         g=field();int totalReward=0;

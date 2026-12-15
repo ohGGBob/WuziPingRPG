@@ -31,6 +31,10 @@ public final class StoryTests {
         g.x=480;g.y=112;g.story.interact(g);close(g);check(g.inTown()&&g.story.chapter==1,"Northern gate remains locked until ranger preparation");
         at(g,1);g.story.talk(g,1);finishDialogue(g,0);check(g.story.chapter==2&&g.potions==4,"Ranger advances quest and supplies one potion");
         g.story.talk(g,1);close(g);check(g.potions==4,"Ranger supply cannot be repeated");
+        Game held=town();held.potions=5;accept(held);at(held,1);held.story.talk(held,1);finishDialogue(held,0);
+        check(held.story.chapter==1&&held.potions==5&&held.mode==Game.DIALOGUE&&held.story.dialogue.text().contains("留着"),"Full bag keeps the ranger potion and does not open the gate");
+        close(held);held.potions=4;at(held,1);held.story.talk(held,1);finishDialogue(held,0);
+        check(held.story.chapter==2&&held.potions==5,"Ranger supplies the held potion once a slot is free");
         float hp=g.hp;g.hurt(1000,"test");g.slash();g.castSkill();check(g.hp==hp&&g.attackCd==0&&g.skillCd==0,"Town is a safe area with no combat actions");
         check(g.blocked(480,408,6),"Plaza fountain has a real collision footprint");
         Town.House house=Town.HOUSES[0];check(g.blocked(house.x,house.y-20,6),"Town buildings have collision footprints");

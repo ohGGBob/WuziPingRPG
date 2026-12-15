@@ -97,6 +97,48 @@ public final class StudioFilesTests {
         String eight="";
         try{TextFiles.read(new ByteArrayInputStream(new byte[8*1024*1024+1]),8*1024*1024);}catch(IOException expected){eight=expected.getMessage();}
         check(eight.contains("8 MB")&&!eight.contains("2 MB"),"an 8 MB read limit names 8 MB");
+        scanCursor();
         System.out.println("ALL "+count+" STUDIO IO CHECKS PASSED");
+    }
+    /** Mirrors Android AbstractCursor: a failed move leaves the position at count, and reading it throws. */
+    private static final class FakeRows implements ScanListing.Rows {
+        private final ScanListing.Row[] rows;private int pos=-1;
+        FakeRows(ScanListing.Row[] rows){this.rows=rows;}
+        public boolean next(){return move(pos+1);}
+        public boolean first(){return move(0);}
+        public ScanListing.Row current(){if(pos<0||pos>=rows.length)throw new IllegalStateException("cursor index "+pos+" of "+rows.length);return rows[pos];}
+        private boolean move(int target){if(target<0){pos=-1;return false;}if(target>=rows.length){pos=rows.length;return false;}pos=target;return true;}
+    }
+    private static ScanListing.Row row(final String id,final String name,final String mime,final long size,final long modified){
+        return new ScanListing.Row(){
+            public String documentId(){return id;}public String name(){return name;}public String mime(){return mime;}
+            public long size(){return size;}public long modified(){return modified;}
+        };
+    }
+    private static void scanCursor(){
+        List<ScanListing.Item> empty=ScanListing.collect(new FakeRows(new ScanListing.Row[0]),1_700_000_000_000L);
+        check(empty.isEmpty(),"an empty directory scan does not read past the cursor");
+        long now=1_700_000_000_000L;
+        List<ScanListing.Item> listed=ScanListing.collect(new FakeRows(new ScanListing.Row[]{
+            row("a","notes.txt","text/plain",12,now),
+            row("b","copy.txt","text/plain",12,now),
+            row("c","blank.txt","text/plain",0,now),
+            row("d","folder",ScanListing.DIRECTORY,0,now),
+            row("e","cache.tmp","text/plain",4,now-40L*86400000L)
+        }),now);
+        check(listed.size()==5,"a rewound cursor returns every row");
+        check("疑似重复（同尺寸，需人工核对）".equals(listed.get(0).reason)&&listed.get(0).reason.equals(listed.get(1).reason),"matching sizes are marked as possible duplicates");
+        check("空文件".equals(listed.get(2).reason),"a zero-byte file is empty");
+        check("保留".equals(listed.get(3).reason),"a zero-byte directory is not an empty file");
+        check("超期临时文件（30 天以上）".equals(listed.get(4).reason),"an old temporary name is stale");
+        boolean stuck=false;
+        final ScanListing.Row only=row("a","a.txt","text/plain",1,now);
+        try{ScanListing.collect(new ScanListing.Rows(){
+            private int step;
+            public boolean next(){return step++==0;}
+            public boolean first(){return false;}
+            public ScanListing.Row current(){return only;}
+        },now);}catch(IllegalStateException expected){stuck=expected.getMessage().contains("回到开头");}
+        check(stuck,"a cursor that saw rows but cannot rewind still fails instead of looking empty");
     }
 }

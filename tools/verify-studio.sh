@@ -13,7 +13,7 @@ CLASSES="$ROOT/build/studio-tests"
 mkdir -p "$CLASSES"
 SOURCES=()
 while IFS= read -r -d '' file; do SOURCES+=("$file"); done < <(find "$ROOT/core/src/main/java" "$ROOT/tools/tests" "$ROOT/studio/tests" -name '*.java' -print0)
-SOURCES+=("$ROOT/studio/src/main/java/cn/wuziping/studio/TextFiles.java" "$ROOT/studio/src/main/java/cn/wuziping/studio/AssetServer.java" "$ROOT/studio/src/main/java/cn/wuziping/studio/PhoneActionPlan.java")
+SOURCES+=("$ROOT/studio/src/main/java/cn/wuziping/studio/TextFiles.java" "$ROOT/studio/src/main/java/cn/wuziping/studio/AssetServer.java" "$ROOT/studio/src/main/java/cn/wuziping/studio/PhoneActionPlan.java" "$ROOT/studio/src/main/java/cn/wuziping/studio/ScanListing.java")
 "$JDK_ROOT/bin/javac" -encoding UTF-8 --release 8 -d "$CLASSES" "${SOURCES[@]}"
 while IFS= read -r name || [[ -n "${name:-}" ]]; do
   case "$name" in ''|\#*) continue ;; esac

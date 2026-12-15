@@ -158,7 +158,12 @@ public final class Story {
         if(g.body.enabled&&action>=100){g.body.action(g,action);return;}
         switch(action){
             case ACCEPT:if(chapter==0){chapter=1;g.gold+=20;g.announce("已接取主线 · 寻回失落星火");}break;
-            case PREPARE:if(chapter==1){chapter=2;g.potions=Math.min(5,g.potions+1);g.announce("准备完成 · 北门已开放");}break;
+            case PREPARE:
+                if(chapter!=1)break;
+                /* 按钮写着「领取药剂」。满袋时如果仍把章节推进去，这瓶就没了，而且不能再领。 */
+                if(g.potions>=5){reply(g,1,"药袋已经装满了。空出一瓶的位置，这瓶准备药剂还给你留着。");break;}
+                chapter=2;g.potions++;g.announce("准备完成 · 北门已开放");
+                break;
             case SMITH:
                 if(smithBought)break;
                 if(g.gold<25){reply(g,2,"金币还差一些。清理林里的魔物后，再来找我吧。");break;}

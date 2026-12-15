@@ -8,9 +8,16 @@ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const num=(v,f)=>Number.isFinite(+v)?+v:f;
 const pad=x=>String(x).padStart(2,'0');
 
+/* 日历上不存在的日期，例如 2026-02-31。Date 会把它滚到 3 月，打卡键却还写着 2 月 31 日。 */
+function realDay(dateStr){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||''))return false;
+  const [y,m,d]=dateStr.split('-').map(Number);
+  const t=new Date(Date.UTC(y,m-1,d));
+  return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===d;
+}
 /* 'YYYY-MM-DD' -> 整数天序号（UTC，稳定）。非法返回 NaN。 */
 export function dayIndex(dateStr){
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||''))return NaN;
+  if(!realDay(dateStr))return NaN;
   const t=Date.parse(dateStr+'T00:00:00Z');
   return Number.isFinite(t)?Math.round(t/DAY):NaN;
 }
@@ -26,7 +33,7 @@ export function habitSanitize(raw,fallbackId){
   const checks={};
   if(r.checks&&typeof r.checks==='object'){
     for(const k of Object.keys(r.checks).slice(0,2000)){
-      if(/^\d{4}-\d{2}-\d{2}$/.test(k))checks[k]=1;
+      if(realDay(k))checks[k]=1;
     }
   }
   return {
@@ -70,7 +77,7 @@ export function isChecked(habit,dateStr){
 /* 切换某天的打卡，返回新 book（不改输入）。 */
 export function toggleCheck(book,id,dateStr){
   const b=habitsSanitize(book);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||''))return b;
+  if(!realDay(dateStr))return b;
   const habits=b.habits.map(h=>{
     if(h.id!==id)return h;
     const checks={...h.checks};

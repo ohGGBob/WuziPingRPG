@@ -10,14 +10,22 @@ test('dayIndex/indexToDay round-trip and reject bad input',()=>{
   assert.equal(indexToDay(dayIndex('2026-12-31')),'2026-12-31');
   assert.ok(Number.isNaN(dayIndex('bad')));
   assert.ok(Number.isNaN(dayIndex('2026-1-5')));
+  assert.ok(Number.isNaN(dayIndex('2026-02-31')));
+  assert.ok(Number.isNaN(dayIndex('2026-02-29')));
+  assert.ok(Number.isFinite(dayIndex('2024-02-29')));
   assert.equal(dayIndex('2026-01-06')-dayIndex('2026-01-05'),1);
 });
 
 test('habitSanitize requires name, keeps valid date keys',()=>{
   assert.equal(habitSanitize({name:'  '},1),null);
-  const h=habitSanitize({name:'跑步',checks:{'2026-01-05':1,'bogus':1,'2026-1-5':1}},3);
+  const h=habitSanitize({name:'跑步',checks:{'2026-01-05':1,'bogus':1,'2026-1-5':1,'2026-02-31':1,'2026-02-29':1,'2024-02-29':1}},3);
   assert.equal(h.id,3);
-  assert.deepEqual(Object.keys(h.checks),['2026-01-05']);
+  assert.deepEqual(Object.keys(h.checks).sort(),['2024-02-29','2026-01-05']);
+  assert.equal(totalChecks(h),2);
+  assert.equal(bestStreak(h),1);
+  const book={nextId:4,habits:[h]};
+  assert.equal(toggleCheck(book,3,'2026-02-31').habits[0].checks['2026-02-31'],undefined);
+  assert.equal(isChecked(toggleCheck(book,3,'2026-03-01').habits[0],'2026-03-01'),true);
 });
 
 test('habitsSanitize dedupes ids and advances nextId',()=>{
