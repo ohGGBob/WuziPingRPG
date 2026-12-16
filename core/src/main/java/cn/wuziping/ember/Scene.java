@@ -783,7 +783,7 @@ public final class Scene {
             label(BodyJourney.NAMES[i],444,176+i*31,16,color);
             label(done?"已净化 · 奖励已发放":current?(g.inTown()?"当前目的地":"战斗中") :"完成前一副本后开放",548,175+i*31,11,color);
         }
-        label("首次通关奖励：金币 + 体魄上限 10 + 药剂 1",416,426,11,MUTED);
+        label("首次通关奖励：金币 + 体魄上限 10；药袋有空位才另给药剂",416,426,11,MUTED);
         button("返回旅程",340,450,280,38,true);
     }
     private void bodyJournal(){

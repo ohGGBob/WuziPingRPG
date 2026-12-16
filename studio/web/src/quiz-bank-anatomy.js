@@ -44,7 +44,7 @@ export const BANK_ANATOMY=[
  {id:'an42',subject:'解剖',difficulty:2,tag:'重点',q:'胃的入口称？',options:['贲门','幽门','胃底','角切迹'],answer:0,explain:'胃入口贲门接食管，出口幽门接十二指肠。'},
  {id:'an43',subject:'解剖',difficulty:2,tag:'偏',q:'十二指肠溃疡好发于？',options:['十二指肠球部','降部','水平部','升部'],answer:0,explain:'十二指肠球部（上部）为溃疡好发部位。'},
  {id:'an44',subject:'解剖',difficulty:3,tag:'偏',q:'空肠与回肠相比，空肠特点是？',options:['管径粗、壁厚、血管丰富、环状襞密','管径细、壁薄','集合淋巴滤泡多','位于右下腹'],answer:0,explain:'空肠占左上腹，粗厚红、环状襞密、孤立淋巴滤泡；回肠占右下腹，细薄、集合淋巴滤泡。'},
- {id:'an45',subject:'解剖',difficulty:2,tag:'重点',q:'结肠的特征性结构不包括？',options:['结肠带、结肠袋、肠脂垂','绒毛'],answer:3,explain:'结肠三特征：结肠带、结肠袋、肠脂垂；绒毛是小肠结构。'},
+ {id:'an45',subject:'解剖',difficulty:2,tag:'重点',q:'结肠的特征性结构不包括？',options:['结肠带、结肠袋、肠脂垂','绒毛'],answer:1,explain:'结肠三特征：结肠带、结肠袋、肠脂垂；绒毛是小肠结构。'},
  {id:'an46',subject:'解剖',difficulty:3,tag:'偏',q:'肝门（第一肝门）出入结构不包括？',options:['肝静脉','肝固有动脉','肝门静脉','肝管'],answer:0,explain:'第一肝门有门静脉、肝固有动脉、肝管、淋巴神经；肝静脉经第二肝门注入下腔静脉。'},
  {id:'an47',subject:'解剖',difficulty:2,tag:'重点',q:'腹膜内位器官是？',options:['胃','肾','胰','十二指肠降部'],answer:0,explain:'胃、空回肠、横结肠、脾等为内位；肾、胰、十二指肠降部为外位（腹膜后）。'},
  {id:'an48',subject:'解剖',difficulty:3,tag:'偏',q:'腹膜外位（后位）器官是？',options:['肾','胃','空肠','脾'],answer:0,explain:'肾、肾上腺、输尿管、胰、十二指肠降/水平部为腹膜外位。'},

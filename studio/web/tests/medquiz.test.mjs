@@ -30,6 +30,18 @@ test('mergeBank dedupes by normalized stem',()=>{
   assert.equal(m[0].id.startsWith('b:'),true);
 });
 
+test('blank options keep the option the answer index named',()=>{
+  const moved=parseBankText(JSON.stringify([{q:'特征不包括？',options:['','绒毛','结肠带'],answer:1}]));
+  assert.equal(moved.list.length,1);
+  assert.equal(moved.list[0].options[moved.list[0].answer],'绒毛');
+  const middle=parseBankText(JSON.stringify([{q:'空在中间？',options:['甲','','丙','丁'],answer:2}]));
+  assert.equal(middle.list[0].options[middle.list[0].answer],'丙');
+  const blankAnswer=parseBankText(JSON.stringify([{q:'答案是空格？',options:['对','','错'],answer:1}]));
+  assert.equal(blankAnswer.list.length,0);
+  const colon=QUIZ_BANK.find(q=>q.q.includes('结肠的特征性结构不包括'));
+  assert.equal(colon.options[colon.answer],'绒毛');
+});
+
 test('parseBankText accepts JSON array / JSONL / {questions}',()=>{
   const arr=parseBankText('[{"q":"x?","options":["a","b"],"answer":1}]');
   assert.equal(arr.list.length,1);
