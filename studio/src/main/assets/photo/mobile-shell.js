@@ -122,6 +122,14 @@
     openImage: function () {
       return pick('image/*', false).then(function (files) { return files.length ? readBytes(files[0]) : null; });
     },
+    /* 从「最近」回来时，原生已经按地址读好字节。说明文字（相册 · …）不是地址，返回 null。 */
+    takeRecent: function () {
+      if (!native || !window.PhotoBridge || typeof window.PhotoBridge.takeRecent !== 'function') return Promise.resolve(null);
+      let raw = '';
+      try { raw = window.PhotoBridge.takeRecent() || ''; } catch (e) { return Promise.resolve(null); }
+      const decoded = window.PhotoRecent && window.PhotoRecent.decodeRecentPayload(raw);
+      return Promise.resolve(decoded || null);
+    },
     openImages: function () {
       return pick('image/*', true).then(function (files) { return Promise.all(files.map(readBytes)); });
     },

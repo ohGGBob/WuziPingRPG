@@ -56,6 +56,8 @@ export interface ShellBridge {
   readonly platform: string;
   /** 打开文件对话框并读入字节；用户取消返回 null。 */
   openImage(): Promise<OpenImageResult | null>;
+  /** 手机从「最近」重开时由外壳交还已读好的图片；桌面没有这条入口。 */
+  takeRecent?(): Promise<OpenImageResult | null>;
   /** 打开文件对话框并读入**多张**字节（多选）；用户取消返回空数组。 */
   openImages(): Promise<readonly OpenImageResult[]>;
   /** 保存对话框 + 落盘；用户取消返回 null，成功返回写入路径。 */
