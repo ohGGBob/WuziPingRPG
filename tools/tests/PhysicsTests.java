@@ -31,7 +31,29 @@ public final class PhysicsTests {
         g.x=300;g.y=800;g.update(1f/60,press());
         check(g.physics.projectileActive&&g.swing==0,"Operation key now reaches physics mechanisms and consumes one pulse");
         g=workshop();fire(g,45,50,220);
-        check(g.physics.targetHits>=1,"Default 45 degree launch actually reaches the first target");
+        check(g.physics.targetHits==1&&!g.physics.cleared(),"A 45 degree shot counts only after it reaches the first target");
+        check(Game.dist(g.physics.projectileX,g.physics.projectileY,PhysicsJourney.TARGETS[0][0],PhysicsJourney.TARGETS[0][1])<35
+            &&Game.dist(g.physics.projectileX,g.physics.projectileY,PhysicsJourney.TARGETS[1][0],PhysicsJourney.TARGETS[1][1])>35,
+            "The counted impact stays on the first target instead of the earlier graze of the second");
+        g=workshop();
+        for(int n=0;n<3;n++){
+            g.physics.projectileActive=true;
+            g.physics.projectileX=PhysicsJourney.TARGETS[2][0];
+            g.physics.projectileY=PhysicsJourney.TARGETS[2][1];
+            g.physics.projectileVX=g.physics.projectileVY=0;
+            g.physics.tick(g,1f/60f);
+        }
+        check(g.physics.targetHits==0&&!g.physics.cleared(),"Hitting only the last target three times does not clear the range");
+        g=workshop();
+        for(int i=0;i<3;i++){
+            g.physics.projectileActive=true;
+            g.physics.projectileX=PhysicsJourney.TARGETS[i][0];
+            g.physics.projectileY=PhysicsJourney.TARGETS[i][1];
+            g.physics.projectileVX=g.physics.projectileVY=0;
+            g.physics.tick(g,1f/60f);
+            check(g.physics.targetHits==i+1,"Target "+(i+1)+" counts only after the earlier targets");
+        }
+        check(g.physics.cleared(),"Hitting the three targets in order clears the range");
         g=workshop();g.physics.adjust(g,0,5);g.physics.adjust(g,1,5);
         check(g.physics.launchAngle==50&&g.physics.launchPower==55,"Angle and power step by five");
         for(int i=0;i<20;i++){g.physics.adjust(g,0,5);g.physics.adjust(g,1,5);}
@@ -89,6 +111,13 @@ public final class PhysicsTests {
         Game graduate=town();graduate.physics.active=true;graduate.physics.level=4;graduate.physics.solved=31;
         byte[] format7=LegacySaves.snapshot(graduate,7);Game upgraded=Game.load(new ByteArrayInputStream(format7));
         check(format7[7]==7&&upgraded.physics.launchAngle==45&&upgraded.physics.launchPower==50&&upgraded.arsenal.owned(6),"Format 7 graduates migrate with default setup and receive the weapon");
+        g=workshop();
+        g.physics.level=4;g.physics.solved=0;g.physics.resetState();g.physics.active=true;
+        int heatX=PhysicsJourney.HEAT_COLS/2,heatY=PhysicsJourney.HEAT_ROWS/2;
+        g.x=(heatX+.5f)*PhysicsJourney.WIDTH/PhysicsJourney.HEAT_COLS;
+        g.y=(heatY+.5f)*PhysicsJourney.HEIGHT/PhysicsJourney.HEAT_ROWS;
+        for(int i=0;i<60*12;i++)g.physics.tick(g,1f/60f);
+        check(g.physics.cleared()&&g.physics.thermalEquilibrium,"Standing on the center cell holds the heat maze near 50C long enough to clear");
         g=workshop();g.physics.level=0;capture=new Capture();new Scene().draw(capture,g,1);
         check(capture.words.contains("物理 · 发现札记")==false&&capture.words.contains("发射参数"),"Workshop HUD shows the launch parameter panel on the projectile range");
         System.out.println("ALL "+count+" PHYSICS WORKSHOP CHECKS PASSED");

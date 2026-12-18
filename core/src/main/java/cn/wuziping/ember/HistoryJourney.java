@@ -45,7 +45,7 @@ public final class HistoryJourney {
             "小槐|他刚才帮我挡住了一刀。沈姐姐，我们不能把他丢在这里。",
             "沈照|可渡口传来号角，追兵不会给我们太多时间。药箱和路引都要紧，我们只能先顾一边。",
             "秦砚舟|你来决定。我替你们拖住后面的人。"
-        },new String[]{"先救伤者 · 药剂","先护路引 · 经验"},new int[]{410,412});
+        },new String[]{g.potions>=5?"先救伤者 · 药袋已满":"先救伤者 · 药剂","先护路引 · 经验"},new int[]{410,412});
         else if(stage==9)g.story.begin(g,11,new String[]{
             "旁白|追来的斥候退去，渡口的灯却只亮了一半。河面起雾，船工说还需要片刻才能解开缆绳。",
             "秦砚舟|我的弟弟上个月也从这里过河。我守桥时没敢回头，后来只收到他的一片衣角。",
@@ -54,17 +54,17 @@ public final class HistoryJourney {
             "秦砚舟|追兵到了。你可以留下来与我守住渡口，也可以现在回城；回城后这段故事会从头开始。"
         },new String[]{"并肩守住渡口","撤回中山大学"},new int[]{413,411});
         else if(stage==7){exit(g);}
-        else if(stage==6){stage=7;g.gold+=180;g.potions=Math.min(5,g.potions+1);g.story.begin(g,10,new String[]{
+        else if(stage==6){stage=7;g.gold+=180;boolean potionRoom=g.potions<5;if(potionRoom)g.potions++;g.story.begin(g,10,new String[]{
             "旁白|最后一只船离岸时天色微明。秦砚舟的枪折在桥头，他却仍在数着船上的身影。",
             "小槐|一、二、三……都上船了！你的那盏灯也在，秦大哥。",
             "秦砚舟|我不知道弟弟在哪里。但如果他还在路上，我希望也有人为他留一盏灯。",
             "沈照|我会把这份名单留给对岸的人。若以后有人问起，就说这一夜有人互相照看。",
             "伍子平|记住他们，比替这场仗编一个漂亮的结局更重要。",
-            "旁白|两宋之交的战乱与迁徙是真实历史背景，本章人物、地点和情节为原创虚构。获得 180 金币和药剂。"
+            "旁白|两宋之交的战乱与迁徙是真实历史背景，本章人物、地点和情节为原创虚构。获得 180 金币"+(potionRoom?"和药剂。":"。药袋已满，这次没有再给药剂。")
         },new String[]{"带着灯火回家"},new int[]{411});}
     }
     public void defeat(Game g){stage=8;g.hp=1;g.gainXp(8);g.mode=Game.DEAD;g.announce("残灯未灭 · 经验 +8，成长保留");}
-    public void action(Game g,int action){if(action==401)start(g);else if((action==410||action==412)&&stage==5){prepare(g,9);if(action==410){g.potions=Math.min(5,g.potions+1);g.announce("你先救下伤者 · 药剂 +1");}else{g.gainXp(12);g.announce("你护住路引 · 经验 +12");}}else if(action==413&&stage==9){prepare(g,6);g.announce("渡口决战 · 击退追兵");}else if(action==411)exit(g);}
+    public void action(Game g,int action){if(action==401)start(g);else if((action==410||action==412)&&stage==5){prepare(g,9);if(action==410){if(g.potions<5){g.potions++;g.announce("你先救下伤者 · 药剂 +1");}else g.announce("你先救下伤者。药袋已满，这次没有药剂。");}else{g.gainXp(12);g.announce("你护住路引 · 经验 +12");}}else if(action==413&&stage==9){prepare(g,6);g.announce("渡口决战 · 击退追兵");}else if(action==411)exit(g);}
     public void exit(Game g){
         if(suspended.length>0)try{Game old=Game.load(new ByteArrayInputStream(suspended));if(old.history.active()||old.history.suspended.length>0)throw new IOException("Invalid nested history snapshot");clearFight(g);g.enemies.addAll(old.enemies);g.shots.addAll(old.shots);g.drops.addAll(old.drops);g.arsenal.bolts.addAll(old.arsenal.bolts);g.waveSpawned=old.waveSpawned;g.waveKilled=old.waveKilled;g.spawnTimer=old.spawnTimer;g.intermission=old.intermission;}catch(IOException e){g.announce("原旅程无法恢复，请从备份恢复");return;}
         suspended=new byte[0];if(stage!=7)stage=0;g.story.area=Story.TOWN;g.x=570;g.y=390;g.hp=g.maxHp;g.invuln=1;g.mode=g.pendingUpgrades>0?Game.UPGRADE:Game.PLAY;g.story.dialogue=null;g.announce("回到中山大学 · 经验与成长已保留");

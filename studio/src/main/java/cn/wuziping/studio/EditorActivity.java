@@ -792,6 +792,8 @@ public final class EditorActivity extends Activity {
                 put(openedModuleMeta,"title",data.getStringExtra("moduleTitle"));
                 put(openedModuleMeta,"size",data.getLongExtra("moduleSize",0));
                 put(openedModuleMeta,"pages",data.getIntExtra("modulePages",0));
+                String moduleMime=data.getStringExtra("moduleMime");
+                if(moduleMime!=null&&!moduleMime.isEmpty())put(openedModuleMeta,"mime",moduleMime);
                 if("scan".equals(openedModule)){
                     String text=data.getStringExtra("moduleText");
                     if(text!=null&&!text.isEmpty())put(openedModuleMeta,"text",text.substring(0,Math.min(24000,text.length())));
@@ -834,7 +836,7 @@ public final class EditorActivity extends Activity {
         JSONObject back=message("moduleReturned");
         put(back,"id",openedModule);
         if(openedModuleMeta!=null){
-            for(String field:new String[]{"uri","path","title","text"})put(back,field,openedModuleMeta.optString(field,""));
+            for(String field:new String[]{"uri","path","title","text","mime"})put(back,field,openedModuleMeta.optString(field,""));
             put(back,"size",openedModuleMeta.optLong("size",0));
             put(back,"pages",openedModuleMeta.optInt("pages",0));
         }

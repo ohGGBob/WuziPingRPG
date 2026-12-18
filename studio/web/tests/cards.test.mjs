@@ -30,6 +30,16 @@ test('addCard trims and rejects blank',()=>{
   assert.equal(addCard(r.deck,'','x',NOW).ok,false);
 });
 
+test('addCard refuses the 501st card instead of reporting success',()=>{
+  const cards=[];
+  for(let i=0;i<500;i++)cards.push({id:i+1,front:'f'+i,back:'b'+i});
+  const r=addCard({nextId:501,cards},'new','card',NOW);
+  assert.equal(r.ok,false);
+  assert.equal(r.full,true);
+  assert.equal(r.deck.cards.length,500);
+  assert.equal(r.deck.cards.some(c=>c.front==='new'),false);
+});
+
 test('removeCard removes by id',()=>{
   let d=addCard(deckSanitize(null),'q','a',NOW).deck;
   d=removeCard(d,1);

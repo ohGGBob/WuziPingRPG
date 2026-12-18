@@ -16,3 +16,11 @@ test('scan result keys match the Studio native bridge contract',async()=>{
   assert.match(editor,/"path"/);
   assert.match(editor,/"crop_path"/);
 });
+
+test('photo export mime is forwarded with the module return payload',async()=>{
+  const photo=await read('studio/src/main/java/cn/wuziping/studio/PhotoActivity.java');
+  const editor=await read('studio/src/main/java/cn/wuziping/studio/EditorActivity.java');
+  assert.match(photo,/putExtra\("moduleMime"/);
+  assert.match(editor,/getStringExtra\("moduleMime"\)/);
+  assert.match(editor,/"uri","path","title","text","mime"/);
+});

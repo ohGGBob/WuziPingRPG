@@ -40,6 +40,15 @@ export function weekDates(now,currentWeek=1,week=currentWeek){
   });
 }
 
+/* 翻周后的偏移。显示周次被限制在 1–30 时，把偏移一起收回来，
+   避免在第 1 周连续点「上一周」把偏移打成负数，之后「下一周」还停在原处。 */
+export function clampWeekOffset(currentWeek,offset,delta){
+  const base=clamp(Math.round(Number(currentWeek)||1),1,30);
+  if(delta===0)return 0;
+  const week=clamp(base+(Number(offset)||0)+(Number(delta)||0),1,30);
+  return week-base;
+}
+
 export function buildWeekBoard(schedule,{now=Date.now(),weekOffset=0,showWeekend=true,showEvening=true}={}){
   const sched=scheduleSanitize(schedule);
   const info=nowInfo(now,sched.termStart);
@@ -119,6 +128,44 @@ export function renderWeekBoard(container,{
   nav.append(prev,el(doc,'strong','','第 '+model.week+' 周'),next,current);
   body.append(nav);
 
+  const openDetails=courses=>{
+    if(activeDetailCleanup){activeDetailCleanup();activeDetailCleanup=null;}
+    const detail=el(doc,'div','weekboard-detail');
+    detail.setAttribute('role','region');
+    detail.setAttribute('aria-label',courses.length>1?courses.map(c=>c.name).join('、'):courses[0].name+'课程详情');
+    const appendCourse=(parent,course)=>{
+      parent.append(el(doc,'strong','',course.name),el(doc,'span','',fmtMin(minuteOf(course))+' · '+(course.place||'地点待定')+' · '+(course.teacher||'教师待定')));
+      if(course.note)parent.append(el(doc,'small','',course.note));
+      const actions=el(doc,'div','weekboard-detail-actions');
+      const dayBtn=el(doc,'button','','进入上课');dayBtn.type='button';dayBtn.onclick=()=>onOpenCourse&&onOpenCourse(course);
+      const editBtn=el(doc,'button','primary','编辑课表');editBtn.type='button';editBtn.onclick=()=>onEdit&&onEdit(course.id);
+      actions.append(dayBtn,editBtn);
+      parent.append(actions);
+      return actions;
+    };
+    if(courses.length===1)appendCourse(detail,courses[0]);
+    else for(const course of courses){
+      const item=el(doc,'div','weekboard-detail-course');
+      appendCourse(item,course);
+      detail.append(item);
+    }
+    const close=el(doc,'button','weekboard-detail-close','✕');
+    close.type='button';close.setAttribute('aria-label','关闭课程详情');
+    const clearDetail=()=>{
+      if(activeDetailCleanup===clearDetail)activeDetailCleanup=null;
+      doc.removeEventListener('pointerdown',outside,true);
+      detail.remove();
+    };
+    const outside=e=>{if(!detail.contains(e.target))clearDetail();};
+    close.onclick=clearDetail;
+    const actions=detail.querySelector('.weekboard-detail-actions');
+    if(courses.length===1&&actions)actions.append(close);
+    else detail.append(close);
+    const old=board.querySelector('.weekboard-detail');if(old)old.remove();board.append(detail);
+    doc.addEventListener('pointerdown',outside,true);
+    activeDetailCleanup=clearDetail;
+  };
+
   const grid=el(doc,'div','weekboard-grid');
   grid.style.setProperty('--week-cols',String(model.days.length));
   const corner=el(doc,'span','weekboard-corner','时间');
@@ -140,41 +187,26 @@ export function renderWeekBoard(container,{
       cell.style.gridColumn=String(col+2);cell.style.gridRow=String(row+2);grid.append(cell);
     });
     for(const day of model.days){
+      const courses=day.courses.filter(c=>c.slot===row);
+      if(!courses.length)continue;
       const col=model.days.indexOf(day);
-      for(const course of day.courses.filter(c=>c.slot===row)){
-        const block=el(doc,'button','weekboard-course'+(day.today?' today':''));
-        block.type='button';
-        block.style.gridColumn=String(col+2);block.style.gridRow=String(row+2);
-        block.style.setProperty('--course-color',['#e05545','#f6a13c','#c7a24b','#4f8f7b','#2fd4bf','#5b8cff','#8a6fc0','#ff5dc8'][course.color]||'#4f8f7b');
+      const block=el(doc,'button','weekboard-course'+(day.today?' today':'')+(courses.length>1?' stack':''));
+      block.type='button';
+      block.style.gridColumn=String(col+2);block.style.gridRow=String(row+2);
+      block.style.setProperty('--course-color',['#e05545','#f6a13c','#c7a24b','#4f8f7b','#2fd4bf','#5b8cff','#8a6fc0','#ff5dc8'][courses[0].color]||'#4f8f7b');
+      block.setAttribute('data-count',String(courses.length));
+      if(courses.length===1){
+        const course=courses[0];
         const startTime=fmtMin(course.minute);
         block.setAttribute('aria-label',day.name+' '+startTime+' '+course.name+(course.place?' '+course.place:''));
         block.append(el(doc,'small','',startTime),el(doc,'strong','',course.name),el(doc,'span','',course.place||course.teacher||''));
-        block.onclick=()=>{
-          const detail=el(doc,'div','weekboard-detail');
-          detail.setAttribute('role','region');
-          detail.setAttribute('aria-label',course.name+'课程详情');
-          detail.append(el(doc,'strong','',course.name),el(doc,'span','',fmtMin(minuteOf(course))+' · '+(course.place||'地点待定')+' · '+(course.teacher||'教师待定')));
-          if(course.note)detail.append(el(doc,'small','',course.note));
-          const actions=el(doc,'div','weekboard-detail-actions');
-          const dayBtn=el(doc,'button','','进入上课');dayBtn.type='button';dayBtn.onclick=()=>onOpenCourse&&onOpenCourse(course);
-          const editBtn=el(doc,'button','primary','编辑课表');editBtn.type='button';editBtn.onclick=()=>onEdit&&onEdit(course.id);
-          if(activeDetailCleanup){activeDetailCleanup();activeDetailCleanup=null;}
-          const close=el(doc,'button','weekboard-detail-close','✕');
-          close.type='button';close.setAttribute('aria-label','关闭课程详情');
-          const clearDetail=()=>{
-            if(activeDetailCleanup===clearDetail)activeDetailCleanup=null;
-            doc.removeEventListener('pointerdown',outside,true);
-            detail.remove();
-          };
-          const outside=e=>{if(!detail.contains(e.target))clearDetail();};
-          close.onclick=clearDetail;
-          actions.append(dayBtn,editBtn,close);detail.append(actions);
-          const old=board.querySelector('.weekboard-detail');if(old)old.remove();board.append(detail);
-          doc.addEventListener('pointerdown',outside,true);
-          activeDetailCleanup=clearDetail;
-        };
-        grid.append(block);
+      }else{
+        const names=courses.map(course=>course.name).join('、');
+        block.setAttribute('aria-label',day.name+' '+names);
+        block.append(el(doc,'small','',fmtMin(courses[0].minute)),el(doc,'strong','',courses.length+' 节'),el(doc,'span','',names));
       }
+      block.onclick=()=>openDetails(courses);
+      grid.append(block);
     }
   });
   body.append(grid);

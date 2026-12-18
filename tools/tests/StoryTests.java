@@ -31,6 +31,10 @@ public final class StoryTests {
         g.x=480;g.y=112;g.story.interact(g);close(g);check(g.inTown()&&g.story.chapter==1,"Northern gate remains locked until ranger preparation");
         at(g,1);g.story.talk(g,1);finishDialogue(g,0);check(g.story.chapter==2&&g.potions==4,"Ranger advances quest and supplies one potion");
         g.story.talk(g,1);close(g);check(g.potions==4,"Ranger supply cannot be repeated");
+        Game held=town();held.potions=5;accept(held);at(held,1);held.story.talk(held,1);finishDialogue(held,0);
+        check(held.story.chapter==1&&held.potions==5&&held.mode==Game.DIALOGUE&&held.story.dialogue.text().contains("留着"),"Full bag keeps the ranger potion and does not open the gate");
+        close(held);held.potions=4;at(held,1);held.story.talk(held,1);finishDialogue(held,0);
+        check(held.story.chapter==2&&held.potions==5,"Ranger supplies the held potion once a slot is free");
         float hp=g.hp;g.hurt(1000,"test");g.slash();g.castSkill();check(g.hp==hp&&g.attackCd==0&&g.skillCd==0,"Town is a safe area with no combat actions");
         check(g.blocked(480,408,6),"Plaza fountain has a real collision footprint");
         Town.House house=Town.HOUSES[0];check(g.blocked(house.x,house.y-20,6),"Town buildings have collision footprints");
@@ -50,7 +54,9 @@ public final class StoryTests {
         g.potions=3;at(g,3);g.story.talk(g,3);finishDialogue(g,0);close(g);check(g.potions==4&&g.gold==40,"Apothecary purchase updates stock and wallet");
         g.potions=5;g.story.talk(g,3);finishDialogue(g,0);close(g);check(g.potions==5&&g.gold==40,"Full potion bag does not consume gold");
         g.kills=11;g.story.talk(g,3);finishDialogue(g,1);close(g);check(!g.story.sideClaimed,"Supply quest rejects incomplete requirements");
-        g.kills=12;g.story.talk(g,3);finishDialogue(g,1);close(g);check(g.story.sideClaimed&&g.gold==70,"Supply quest grants completion reward");
+        g.potions=5;g.kills=12;int sideGold=g.gold;g.story.talk(g,3);finishDialogue(g,1);close(g);
+        check(!g.story.sideClaimed&&g.gold==sideGold&&g.potions==5,"Full potion bag keeps the supply quest for later");
+        g.potions=3;g.story.talk(g,3);finishDialogue(g,1);close(g);check(g.story.sideClaimed&&g.gold==70&&g.potions==5,"Supply quest grants completion reward");
         g.story.talk(g,3);finishDialogue(g,1);close(g);check(g.gold==70,"Supply quest reward is idempotent");
         at(g,5);g.hp=35;g.story.talk(g,5);finishDialogue(g,0);close(g);check(g.hp==g.maxHp&&g.gold==60,"Inn restores health after payment");
         g.story.talk(g,5);finishDialogue(g,0);close(g);check(g.gold==60,"Inn does not charge an already healthy traveller");

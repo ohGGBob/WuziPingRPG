@@ -35,6 +35,14 @@ test('parseBackup filters invalid custom questions and novels',()=>{
   assert.equal(p.medquizCustom.length,1);
 });
 
+test('backupSummary counts a real card deck',()=>{
+  const snapshot={version:1,files:[{path:'a.py',text:'x'}],cards:{nextId:3,cards:[{id:1},{id:2}]},mistakes:{nextId:2,items:[{id:1}]},schedule:{nextId:2,termStart:'',courses:[{id:1}]}};
+  const summary=backupSummary(parseBackup(buildBackup(snapshot,{},1)));
+  assert.equal(summary.cards,2);
+  assert.equal(summary.mistakes,1);
+  assert.equal(summary.courses,1);
+});
+
 test('backupSummary counts records',()=>{
   const p=parseBackup(buildBackup(snap(),{novels:{a:'x',b:'y'},medquizCustom:[{q:'q',options:['a','b'],answer:0}]},1));
   const s=backupSummary(p);

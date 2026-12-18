@@ -40,6 +40,18 @@ test('applyPreset sets mix and clears others',()=>{
   assert.equal(s.layers.fire.vol,.6);
 });
 
+test('rainy night keeps the thunder layer that is not on the mixer',()=>{
+  const night=applyPreset(defaultSoundscape(),'rainynight');
+  assert.equal(night.layers.thunder.on,true);
+  assert.equal(night.layers.thunder.vol,.3);
+  assert.ok(activeLayers(night).includes('thunder'));
+  const kept=soundscapeSanitize(night);
+  assert.equal(kept.layers.thunder.on,true);
+  const camp=applyPreset(night,'campfire');
+  assert.equal(camp.layers.thunder.on,false);
+  assert.ok(!activeLayers(camp).includes('thunder'));
+});
+
 test('setMaster clamps',()=>{
   assert.equal(setMaster(defaultSoundscape(),2).master,1);
   assert.equal(setMaster(defaultSoundscape(),-1).master,0);

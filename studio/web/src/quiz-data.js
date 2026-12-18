@@ -23,9 +23,19 @@ export function qSanitize(raw,fallbackId){
   const r=raw&&typeof raw==='object'?raw:{};
   const q=typeof r.q==='string'?r.q.trim().slice(0,300):'';
   if(!q)return null;
-  const options=Array.isArray(r.options)?r.options.slice(0,6).map(o=>String(o==null?'':o).slice(0,120)).filter(o=>o.trim()):[];
-  if(options.length<2)return null;
-  const answer=Math.max(0,Math.min(options.length-1,Math.round(Number(r.answer)||0)));
+  /* 先丢掉空选项再按原下标找答案。空格删掉之后如果仍用旧下标，
+     「['','绒毛','结肠带'], answer:1」会把正确答案从绒毛改成结肠带。 */
+  const rawOpts=Array.isArray(r.options)?r.options.slice(0,6):[];
+  const wanted=Number.isFinite(+r.answer)?Math.round(+r.answer):0;
+  const options=[];
+  let answer=-1;
+  rawOpts.forEach((o,i)=>{
+    const text=String(o==null?'':o).slice(0,120);
+    if(!text.trim())return;
+    if(i===wanted)answer=options.length;
+    options.push(text);
+  });
+  if(options.length<2||answer<0)return null;
   return {
     id:typeof r.id==='string'&&r.id?r.id:('q'+fallbackId),
     subject:QUIZ_SUBJECTS.includes(r.subject)?r.subject:'诊断',

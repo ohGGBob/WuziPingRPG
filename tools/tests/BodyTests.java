@@ -29,6 +29,9 @@ public final class BodyTests {
         g.x=480;g.y=112;g.story.interact(g);close(g);check(g.inTown()&&!g.body.briefed,"Vessel gate rejects a missing briefing");
         accept(g);check(g.body.briefed&&g.gold==20&&g.potions==4,"Briefing grants starting supplies once");
         g.story.talk(g,0);close(g);check(g.gold==20&&g.potions==4,"Repeated briefings cannot farm supplies");
+        Game held=fresh();held.potions=5;accept(held);
+        check(!held.body.briefed&&held.gold==0&&held.potions==5&&held.bannerText.contains("还留着"),"Full bag does not consume the promised briefing supplies");
+        held.potions=4;accept(held);check(held.body.briefed&&held.gold==20&&held.potions==5,"Briefing waits until the promised potion fits");
         g.body.enter(g);check(g.inBody()&&g.wave==1&&g.body.transit>0,"Blood vessel enters first organ and starts transit visual");
         for(int i=0;i<8;i++)geometry(i);
         g=field();g.body.organ=2;g.wave=3;g.body.cured=3;g.x=400;g.y=340;g.spawnEnemy(0,400,260);Game.Enemy seeker=g.enemies.get(0);
@@ -40,7 +43,8 @@ public final class BodyTests {
         float fall=g.body.fall[0];g.body.returnTown(g);for(int i=0;i<100;i++)g.update(.05f,new Game.Input());check(g.body.fall[0]==fall,"Airdrop descent freezes in the campus hub");g.body.enter(g);
         for(int i=0;i<60;i++)g.update(.05f,new Game.Input());check(g.body.supply[0]==2,"Crate reaches landed state after descent");
         g.x=640;g.y=700;g.body.claim(g,0);check(g.body.supply[0]==2,"Landed crate requires physical pickup proximity");
-        g.x=g.body.supplyX[0];g.y=g.body.supplyY[0];g.hp=30;g.body.claim(g,0);check(g.body.supply[0]==3&&g.potions==5&&g.hp==55,"Nearby medicine crate supplies potion and quarter-health recovery");
+        g.potions=5;g.x=g.body.supplyX[0];g.y=g.body.supplyY[0];g.body.claim(g,0);check(g.body.supply[0]==2&&g.potions==5,"Full potion bag leaves the medicine crate for later");
+        g.potions=4;g.hp=30;g.body.claim(g,0);check(g.body.supply[0]==3&&g.potions==5&&g.hp==55,"Nearby medicine crate supplies potion and quarter-health recovery");
         g.hp=30;g.body.claim(g,0);check(g.hp==30,"Claimed medicine cannot be replayed for healing");
         for(int i=0;i<4;i++)kill(g);check(g.body.supply[1]==1,"Eighth defeat schedules a weapon airdrop");
         g.body.fall[1]=0;g.body.tick(g,0);g.x=g.body.supplyX[1];g.y=g.body.supplyY[1];float atk=g.attack;g.body.claim(g,1);
@@ -51,8 +55,13 @@ public final class BodyTests {
         g=field();g.invuln=0;g.hurt(10000,"test virus");check(g.mode==Game.DEAD&&g.story.defeated&&g.activeRun,"Body defeat keeps a resumable journey");loaded=round(g);loaded.resume();check(loaded.inTown()&&!loaded.story.defeated&&loaded.hp==loaded.maxHp&&loaded.body.organ==0,"Death restart safely recovers in campus hub");
         final ArrayList<String> text=new ArrayList<>();new Scene().draw(new Painter(){public void rect(float x,float y,float w,float h,int color){}public void oval(float x,float y,float w,float h,int color){}public void line(float x,float y,float a,float b,float width,int color){}public void text(String s,float x,float y,float size,int color,int align){text.add(s);}public void image(String name,int sx,int sy,int sw,int sh,float x,float y,float w,float h,float alpha,boolean flip){}},g,2);
         check(text.contains("《病入膏肓》"),"Actual death renderer displays the requested exact Chinese title");
+        g=field();g.mode=BodyJourney.MAP;final ArrayList<String> route=new ArrayList<>();
+        new Scene().draw(new Painter(){public void rect(float x,float y,float w,float h,int color){}public void oval(float x,float y,float w,float h,int color){}public void line(float x,float y,float a,float b,float width,int color){}public void text(String s,float x,float y,float size,int color,int align){route.add(s);}public void image(String name,int sx,int sy,int sw,int sh,float x,float y,float w,float h,float alpha,boolean flip){}},g,2);
+        check(route.contains("首次通关奖励：金币 + 体魄上限 10；药袋有空位才另给药剂"),"Vessel route says a potion is only given when the bag has room");
         g=field();g.waveSpawned=g.waveTarget();g.waveKilled=g.waveTarget();g.hp=20;float previousMax=g.maxHp;int previousGold=g.gold;g.update(.05f,new Game.Input());
-        check(g.body.cleared()&&g.gold==previousGold+30&&g.maxHp==previousMax+10&&g.hp==g.maxHp&&g.potions==5,"First region clear grants its exact coin, vitality, healing and potion rewards");
+        check(g.body.cleared()&&g.gold==previousGold+30&&g.maxHp==previousMax+10&&g.hp==g.maxHp&&g.potions==5&&g.bannerText.contains("药剂 +1"),"First region clear grants its exact coin, vitality, healing and potion rewards");
+        g=field();g.potions=5;g.waveSpawned=g.waveTarget();g.waveKilled=g.waveTarget();previousGold=g.gold;previousMax=g.maxHp;g.update(.05f,new Game.Input());
+        check(g.body.cleared()&&g.potions==5&&g.gold==previousGold+30&&g.maxHp==previousMax+10&&g.bannerText.contains("药袋已满")&&!g.bannerText.contains("药剂 +1"),"Full bag still clears the organ and does not claim the potion");
         g=field();g.body.supply[0]=3;g.body.kills[0]=4;g.invuln=0;g.hurt(10000,"test");g.body.recover(g);check(g.body.supply[0]==3&&g.body.kills[0]==4,"Death retry preserves claimed airdrops and lifetime organ milestones");
         // Play the real spawn/update loop across all five organs, including actual boss spawn.
         g=field();int totalReward=0;

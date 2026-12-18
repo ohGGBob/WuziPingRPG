@@ -8,7 +8,8 @@ import java.nio.charset.*;
 public final class TextFiles {
     public static final int LIMIT=2*1024*1024;
     public static boolean validPath(String path){if(path==null||path.isEmpty()||path.length()>200||path.startsWith("/")||path.matches("(?s).*[\\x00-\\x1f\\\\:*?\"<>|].*"))return false;for(String part:path.split("/",-1))if(part.isEmpty()||part.equals(".")||part.equals(".."))return false;return true;}
-    public static byte[] read(InputStream in,int limit)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>limit)throw new IOException("文件过大，单个文本文件最多 2 MB");out.write(buffer,0,n);}return out.toByteArray();}
+    public static byte[] read(InputStream in,int limit)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1){if(out.size()+n>limit)throw new IOException("文件过大，最多 "+limitText(limit));out.write(buffer,0,n);}return out.toByteArray();}
+    private static String limitText(int limit){int mb=limit/(1024*1024);return mb>=1?mb+" MB":limit+" 字节";}
     public static final class Decoded {public final String text,encoding;Decoded(String t,String e){text=t;encoding=e;}}
     public static Decoded decode(byte[] bytes)throws IOException{
         String encoding="UTF-8";int start=0;

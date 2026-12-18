@@ -10,7 +10,7 @@ if($LASTEXITCODE -ne 0){throw 'Studio web tests failed'}
 $classes=Join-Path $root 'build/studio-tests'
 New-Item -ItemType Directory -Force -Path $classes | Out-Null
 $sources=@((Get-ChildItem -LiteralPath (Join-Path $root 'core/src/main/java'),(Join-Path $root 'tools/tests'),(Join-Path $root 'studio/tests') -Recurse -Filter '*.java').FullName)
-$sources+=@((Join-Path $root 'studio/src/main/java/cn/wuziping/studio/TextFiles.java'),(Join-Path $root 'studio/src/main/java/cn/wuziping/studio/AssetServer.java'),(Join-Path $root 'studio/src/main/java/cn/wuziping/studio/PhoneActionPlan.java'))
+$sources+=@((Join-Path $root 'studio/src/main/java/cn/wuziping/studio/TextFiles.java'),(Join-Path $root 'studio/src/main/java/cn/wuziping/studio/AssetServer.java'),(Join-Path $root 'studio/src/main/java/cn/wuziping/studio/PhoneActionPlan.java'),(Join-Path $root 'studio/src/main/java/cn/wuziping/studio/ScanListing.java'))
 & (Join-Path $JdkRoot 'bin/javac.exe') -encoding UTF-8 --release 8 -d $classes @sources
 if($LASTEXITCODE -ne 0){throw 'Studio test compilation failed'}
 Get-Content -LiteralPath (Join-Path $PSScriptRoot 'java-suites-studio.txt') | ForEach-Object {

@@ -10,8 +10,10 @@ const pad=x=>String(x).padStart(2,'0');
 export function parseDay(dateStr){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr||''))return NaN;
   const [y,m,d]=dateStr.split('-').map(Number);
-  const t=new Date(y,m-1,d).getTime();
-  return Number.isFinite(t)?t:NaN;
+  const t=new Date(y,m-1,d);
+  /* 2026-02-31 会被 Date 滚到 3 月 3 日。倒计时就会按另一天算，日期文字却还写着 2 月 31 日。 */
+  if(t.getFullYear()!==y||t.getMonth()!==m-1||t.getDate()!==d)return NaN;
+  return t.getTime();
 }
 export function todayStr(now){
   const d=now instanceof Date?now:new Date(now);
@@ -62,6 +64,8 @@ export function addExam(store,name,date){
   const n=String(name||'').trim().slice(0,40);
   if(!n||!Number.isFinite(parseDay(date)))return {store:s,ok:false};
   if(s.exams.some(e=>e.name===n&&e.date===date))return {store:s,ok:false,dup:true};
+  /* 清洗只留前 50 条。加到末尾仍回报成功的话，下次保存会把新任务丢掉。 */
+  if(s.exams.length>=50)return {store:s,ok:false,full:true};
   const exam={id:s.nextId,name:n,date,milestones:[],nextM:1};
   return {store:{nextId:s.nextId+1,exams:[...s.exams,exam]},ok:true,exam};
 }

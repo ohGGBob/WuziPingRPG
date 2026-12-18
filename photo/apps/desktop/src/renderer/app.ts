@@ -1356,6 +1356,21 @@ function zipName(): string {
  * 多选一次导入即"这一批就是这个工程"，与 legacy 的 `fileInput[multiple]` 一致；
  * 想往当前工程里再加，用「添加图片」。
  */
+/** 天工「最近」里的修图材料：外壳若交来字节，就按打开图片的同一条路导入。 */
+async function openPendingRecent(): Promise<void> {
+  if (bridge.takeRecent === undefined) return;
+  const opened = await bridge.takeRecent();
+  if (opened === null || opened.bytes.length === 0) return;
+  const mime = sniffImageMime(opened.bytes) ?? undefined;
+  if (mime === undefined) {
+    toast('最近材料不是图片，请用「打开图片」重新选择。', 'info');
+    return;
+  }
+  await session.importBytes(opened.bytes, opened.name, mime, opened.path);
+  render();
+  toast(`已打开 ${opened.name}`);
+}
+
 async function openImages(): Promise<void> {
   const opened = await bridge.openImages();
   const [first, ...rest] = opened;
@@ -1976,6 +1991,7 @@ buildBands();
 buildCurveChannels();
 wire();
 render();
+void openPendingRecent();
 /* 预设库在用户目录里，读盘是异步的：先把界面画出来，读到再补进下拉框。
  * 失败必须露出来 —— 库读不到却一声不吭，用户会以为预设全丢了。 */
 void refreshCustomPresets().catch((error: unknown) => {

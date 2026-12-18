@@ -1,11 +1,12 @@
 import {PYTHON_LABS,normalizeLabProgress} from './python-lab.js';
 import {renderPythonLabPanel} from './python-lab-panel.js';
 import {renderStudyDesk} from './desk-study.js';
+import {clampWeekOffset} from './weekboard.js';
 import {bindWorkspaceWheel} from './workspace-wheel.js';
 import {bindWorkspacePages} from './workspace-pages.js';
 import {renderCodeDesk,createDeskDraft,cppRunScope} from './desk-code.js';
 import {defaultTabState,sanitizeTabState,selectTab,openTabPage,closeTabPage,rememberTabScroll,resolveTabBack,reselectTab,tabDepth} from './tabs.js';
-import {sanitizeRecents,upsertRecent,groupRecents,recentMeta,formatForPath,removeRecent,togglePinned,renameRecent} from './recents.js';
+import {sanitizeRecents,upsertRecent,groupRecents,recentMeta,formatForPath,formatForModuleResult,scanNotePlan,removeRecent,togglePinned,renameRecent} from './recents.js';
 import {defaultUi,sanitizeUi} from './state.js';
 import {bindAiHandle} from './ai-handle.js';
 import {bindStudyFlow} from './study-flow.js';
@@ -1461,8 +1462,8 @@ function renderWorkspaces() {
         scheduleSave();renderWorkspaces();
       },
       onWeekOffset(delta){
-        if(delta===0)homeWeekOffset=0;
-        else homeWeekOffset+=delta;
+        const info=nowInfo(new Date(),(state.schedule&&state.schedule.termStart)||'');
+        homeWeekOffset=clampWeekOffset(info.week,homeWeekOffset,delta);
         renderWorkspaces();
       },
       onOpenCourse:openCourseForStudy,
@@ -1958,15 +1959,33 @@ function nativeReturned(id,meta={}){
   const uri=String(meta.uri||meta.path||'module:'+id);
   const title=String(meta.title||meta.path||'').split('/').pop() || (id==='photo'?'修图材料':'扫描文档');
   let textPath=state.recents.find(item=>item.source===id&&item.uri===uri)?.payload?.textPath || '';
-  if(id==='scan'&&typeof meta.text==='string'&&meta.text.trim()&&!state.files.some(file=>file.path===textPath)){
-    if(state.files.length<160){
-      textPath=nextStudyNotePath(title.replace(/\.pdf$/i,'')+' 识别原文');
-      state.files.push(makeFile(textPath,meta.text.trim().slice(0,24000)));
-    }else notify('工作区已满，扫描文件仍在，可在扫描结果中查看文字。');
+  if(id==='scan'){
+    const plan=scanNotePlan(state.files,textPath,meta.text);
+    if(plan.action==='create'){
+      if(state.files.length<160){
+        textPath=nextStudyNotePath(title.replace(/\.pdf$/i,'')+' 识别原文');
+        state.files.push(makeFile(textPath,plan.text));
+      }else{
+        textPath='';
+        notify('工作区已满，扫描文件仍在，可在扫描结果中查看文字。');
+      }
+    }else if(plan.action==='replace'){
+      const file=state.files.find(item=>item.path===plan.path);
+      if(file){
+        file.text=plan.text;
+        file.savedText=plan.text;
+        editorStates.delete(plan.path);
+        if(state.active===plan.path){restoring=true;createEditor();restoring=false;}
+      }
+      textPath=plan.path;
+    }else if(plan.dirty){
+      textPath=plan.path;
+      notify('扫描识别有新文字，但这份笔记已改过，没有覆盖。');
+    }else textPath=plan.path||'';
   }
   recordRecent({
     source:id,uri,mode:id,title,
-    format:id==='photo'?'image':'document',
+    format:formatForModuleResult(id,{...meta,title}),
     size:Number(meta&&meta.size)||0,
     pages:Number(meta&&meta.pages)||0,
     payload:{uri,title,textPath}
@@ -2378,7 +2397,7 @@ on('cardsSave',()=>{
     notify('卡片已修改，复习进度保留');renderCards();scheduleSave();return;
   }
   const r=addCard(state.cards,f,b,Date.now());
-  if(!r.ok){notify('正面和背面都要填写。');return;}
+  if(!r.ok){notify(r.full?'卡片已达 500 张。':'正面和背面都要填写。');return;}
   state.cards=r.deck;$('cardsFront').value='';$('cardsBack').value='';
   notify('已添加卡片');renderCards();scheduleSave();
 });
@@ -2610,7 +2629,7 @@ function renderHabits(){
 }
 on('habitAddBtn',()=>{
   const el=$('habitName');const r=addHabit(state.habits,el.value,Date.now());
-  if(!r.ok){notify(r.dup?'这个习惯已经有了。':'先输入习惯名称。');return;}
+  if(!r.ok){notify(r.full?'习惯已达 100 个。':r.dup?'这个习惯已经有了。':'先输入习惯名称。');return;}
   state.habits=r.book;el.value='';renderHabits();scheduleSave();
 });
 {const hn=$('habitName');if(hn)hn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('habitAddBtn').click();}});}
@@ -2679,12 +2698,13 @@ function renderSchedule(){
       nowBox.append(b,document.createTextNode(c.name+(c.place?'（'+c.place+'）':'')));
     }else if(st.next){
       const c=st.next.course;
-      const when=st.next.deltaMin!=null?(st.next.deltaMin+'分钟后'):DAYS[st.next.day-1];
+      const when=st.next.deltaMin!=null?(st.next.deltaMin+'分钟后')
+        :(st.next.week&&st.next.week!==info.week?'第 '+st.next.week+' 周'+DAYS[st.next.day-1]:DAYS[st.next.day-1]);
       nowBox.innerHTML='';
       const b=document.createElement('b');b.textContent='下一节 · ';
       nowBox.append(b,document.createTextNode(when+' '+c.name+(c.place?'（'+c.place+'）':'')));
     }else{
-      nowBox.textContent='这周还没排课，点「＋ 加课」开始。';
+      nowBox.textContent=scheduleSanitize(sched).courses.length?'后面没有课了。':'这周还没排课，点「＋ 加课」开始。';
     }
   }
   /* 周网格 */
@@ -3145,7 +3165,7 @@ on('examCancel',()=>examCloseForm());
 on('examSave',()=>{
   const name=$('examName').value,date=$('examDate').value;
   const r=examEditId!=null?updateExam(state.exams,examEditId,name,date):addExam(state.exams,name,date);
-  if(!r.ok){notify(r.dup?'这个任务已经排过了。':'填好任务名和日期。');return;}
+  if(!r.ok){notify(r.full?'任务已达 50 条。':r.dup?'这个任务已经排过了。':'填好任务名和日期。');return;}
   state.exams=r.store;examCloseForm();renderExams();scheduleSave();
 });
 

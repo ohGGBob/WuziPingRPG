@@ -79,7 +79,12 @@ public final class BodyJourney {
     }
     public void action(Game g,int action){
         switch(action){
-            case 101:if(!briefed){briefed=true;g.gold+=20;g.potions=Math.min(5,g.potions+1);g.announce("任务接取 · 北门血管通路已开启");}break;
+            case 101:
+                if(briefed)break;
+                /* 沈砚答应二十枚金币和一瓶药剂。满袋时如果仍把任务记成已接，金币给了，药剂没了，也不能再来。 */
+                if(g.potions>=5){g.announce("药袋已满 · 空出一瓶，二十枚金币和这瓶药剂还留着");break;}
+                briefed=true;g.gold+=20;g.potions++;g.announce("任务接取 · 北门血管通路已开启");
+                break;
             case 102:enter(g);break;
             case 103:if(cleared()&&organ<COUNT-1){next(g);}break;
             case 104:returnTown(g);break;
@@ -131,15 +136,23 @@ public final class BodyJourney {
     }
     public void claim(Game g,int i){
         if(g.inTown()||i<organ*2||i>=organ*2+2||supply[i]!=2||Game.dist(g.x,g.y,supplyX[i],supplyY[i])>=19)return;
+        /* 药袋上限 5。满袋时如果先把箱子记成已拾取，公告仍写「药剂 +1」，玩家再也拿不到这瓶。 */
+        if(i%2==0&&g.potions>=5){
+            if(!"药袋已满 · 先用掉一瓶，这个箱子还留在原地。".equals(g.bannerText))g.announce("药袋已满 · 先用掉一瓶，这个箱子还留在原地。");
+            return;
+        }
         supply[i]=3;
-        if(i%2==0){g.potions=Math.min(5,g.potions+1);g.hp=Math.min(g.maxHp,g.hp+g.maxHp*.25f);g.announce("药品补给 · 药剂 +1 / 生命恢复 25%");}
+        if(i%2==0){g.potions++;g.hp=Math.min(g.maxHp,g.hp+g.maxHp*.25f);g.announce("药品补给 · 药剂 +1 / 生命恢复 25%");}
         else{int rank=Math.min(4,organ+1);g.arsenal.unlock(g,Math.min(5,organ+1));g.attack+=4;weaponLevel=Math.max(weaponLevel,rank);g.announce("武器补给 · "+weapon()+" / 攻击 +4");}
         if(g.sounds.size()<32)g.sounds.add("pickup");
         g.vfx.burst(supplyX[i],supplyY[i],i%2==0?0xff9ed4c8:0xffe8c27a,16,52,.5f,3.2f);g.vfx.kick(1.6f);
     }
     public void clear(Game g){
-        if(cleared())return;cured|=1<<organ;g.gold+=REWARDS[organ];g.maxHp+=10;g.hp=g.maxHp;g.potions=Math.min(5,g.potions+1);
-        g.arsenal.unlock(g,Math.min(5,organ+1));g.announce(name()+"通关 · "+REWARDS[organ]+" 金币 / 体魄 +10");
+        if(cleared())return;cured|=1<<organ;g.gold+=REWARDS[organ];g.maxHp+=10;g.hp=g.maxHp;
+        /* 手册写着首次通关另有一瓶药剂。战斗已经结束，关卡必须往下走；装不下就不要把这瓶说成已经拿到。 */
+        boolean potionRoom=g.potions<5;if(potionRoom)g.potions++;
+        g.arsenal.unlock(g,Math.min(5,organ+1));
+        g.announce(name()+"通关 · "+REWARDS[organ]+" 金币 / 体魄 +10"+(potionRoom?" / 药剂 +1":" · 药袋已满，这次没有药剂"));
         g.vfx.ring(g.x,g.y,0xffe8c27a,20,84);g.vfx.kick(3.5f);
         if(cured==ALL)g.finish(true);
     }

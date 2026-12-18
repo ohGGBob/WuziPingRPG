@@ -36,5 +36,5 @@ await mkdir(path.join(out,'worker'),{recursive:true});
 await build({...common,entryPoints:[path.join(desktop,'src/renderer/app.ts')],outfile:path.join(out,'app.js')});
 await build({...common,entryPoints:[path.join(desktop,'src/worker/render-worker.ts')],outfile:path.join(out,'worker/render-worker.js')});
 await copyFile(path.join(desktop,'styles.css'),path.join(out,'styles.css'));
-for(const file of ['index.html','mobile.css','mobile-shell.js'])await copyFile(path.join(mobile,file),path.join(out,file));
+for(const file of ['index.html','mobile.css','mobile-shell.js','recent-handoff.cjs'])await copyFile(path.join(mobile,file),path.join(out,file));
 console.log('Bundled 浮生图梦 mobile page to '+path.relative(here,out));

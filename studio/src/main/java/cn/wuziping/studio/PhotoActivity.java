@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.*;
 import android.widget.TextView;
+import org.json.JSONObject;
 import java.io.*;
 import java.util.*;
 
@@ -33,8 +34,10 @@ public final class PhotoActivity extends Activity {
     private WebView web;private AssetServer assets;private PackedAssets packed;
     private ValueCallback<Uri[]> pendingChooser;
     private final Map<String,Pending> exports=Collections.synchronizedMap(new HashMap<String,Pending>());
-    private String lastExportPath="",lastExportName="",lastExportMime="";
+    private String lastExportPath="",lastExportName="",lastExportMime="",lastContentUri="";
+    private String pendingRecent="",pendingRecentTitle="";
     private long lastExportSize=0;
+    private static final int RECENT_LIMIT=12*1024*1024;
 
     private static final class Pending {final File file;final String name,mime;final OutputStream out;long size;
         Pending(File file,String name,String mime)throws IOException{this.file=file;this.name=name;this.mime=mime;this.out=new BufferedOutputStream(new FileOutputStream(file));}}
@@ -42,8 +45,11 @@ public final class PhotoActivity extends Activity {
     @Override public void onCreate(Bundle state){super.onCreate(state);
         String recentUri=getIntent().getStringExtra("recentUri");
         if(recentUri!=null&&!recentUri.isEmpty()){
+            pendingRecent=recentUri.trim();
             String recentTitle=getIntent().getStringExtra("recentTitle");
-            toast("打开最近材料："+(recentTitle==null||recentTitle.isEmpty()?recentUri:recentTitle));
+            pendingRecentTitle=recentTitle==null?"":recentTitle;
+            /* 「相册 · …」只是导出时给用户看的说明，读不回原图。有 content / file 地址时交给页面。 */
+            if(!readableLocation(pendingRecent))toast("这份最近材料只留下了说明，原图没有地址，请重新选择图片。");
         }
         try{
             getWindow().setStatusBarColor(0xff14141a);getWindow().setNavigationBarColor(0xff14141a);
@@ -116,6 +122,49 @@ public final class PhotoActivity extends Activity {
             finally{if(!p.file.delete())p.file.deleteOnExit();}
         }
         @JavascriptInterface public void close(){runOnUiThread(PhotoActivity.this::finish);}
+        /** 页面启动后取走「最近」里的图。只给一次；说明文字返回空串。 */
+        @JavascriptInterface public String takeRecent(){
+            String loc=pendingRecent;String title=pendingRecentTitle;
+            pendingRecent="";pendingRecentTitle="";
+            if(!readableLocation(loc))return "";
+            try{
+                byte[] bytes=readLocation(loc);
+                JSONObject o=new JSONObject();
+                o.put("name",title.isEmpty()?fileTail(loc):title);
+                o.put("b64",Base64.encodeToString(bytes,Base64.NO_WRAP));
+                return o.toString();
+            }catch(Exception e){toast("最近的图读不出来，请重新选择图片。");return "";}
+        }
+    }
+
+    /** 与 photo/apps/mobile/recent-handoff.cjs 的 recentLocationKind 一致：只有这三类能读。 */
+    static boolean readableLocation(String value){
+        if(value==null)return false;
+        String v=value.trim();
+        return v.startsWith("content:")||v.startsWith("file:")||v.startsWith("/");
+    }
+    private byte[] readLocation(String loc)throws IOException{
+        InputStream in;
+        if(loc.startsWith("content:")||loc.startsWith("file:")){
+            in=getContentResolver().openInputStream(Uri.parse(loc));
+        }else in=new FileInputStream(loc);
+        if(in==null)throw new IOException("无法打开");
+        try{
+            ByteArrayOutputStream out=new ByteArrayOutputStream();
+            byte[] buf=new byte[8192];int n;long total=0;
+            while((n=in.read(buf))!=-1){
+                total+=n;
+                if(total>RECENT_LIMIT)throw new IOException("超过 12 MB");
+                out.write(buf,0,n);
+            }
+            if(out.size()==0)throw new IOException("文件是空的");
+            return out.toByteArray();
+        }finally{in.close();}
+    }
+    private static String fileTail(String loc){
+        int cut=Math.max(loc.lastIndexOf('/'),loc.lastIndexOf(':'));
+        String name=cut>=0&&cut+1<loc.length()?loc.substring(cut+1):loc;
+        return name.isEmpty()?"最近的图片":name;
     }
 
     private static String safeName(String name){
@@ -146,6 +195,7 @@ public final class PhotoActivity extends Activity {
                 if(out==null)throw new IOException("无法写入");copy(in,out);
             }catch(IOException e){resolver.delete(uri,null,null);throw e;}
             ContentValues done=new ContentValues();done.put(MediaStore.MediaColumns.IS_PENDING,0);resolver.update(uri,done,null,null);
+            lastContentUri=uri.toString();
             return (image?"相册 · ":"下载 · ")+relative+"/"+p.name;
         }
         File dir=new File(getExternalFilesDir(image?Environment.DIRECTORY_PICTURES:Environment.DIRECTORY_DOWNLOADS),FOLDER);
@@ -154,6 +204,7 @@ public final class PhotoActivity extends Activity {
         for(int i=2;target.exists();i++){int dot=p.name.lastIndexOf('.');target=new File(dir,(dot>0?p.name.substring(0,dot):p.name)+"-"+i+(dot>0?p.name.substring(dot):""));}
         try(InputStream in=new FileInputStream(p.file);OutputStream out=new FileOutputStream(target)){copy(in,out);}
         android.media.MediaScannerConnection.scanFile(this,new String[]{target.getAbsolutePath()},new String[]{p.mime},null);
+        lastContentUri=target.getAbsolutePath();
         return target.getAbsolutePath();
     }
     private static void copy(InputStream in,OutputStream out)throws IOException{byte[] b=new byte[64*1024];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
@@ -169,6 +220,7 @@ public final class PhotoActivity extends Activity {
             data.putExtra("moduleTitle",lastExportName);
             data.putExtra("moduleSize",lastExportSize);
             data.putExtra("moduleMime",lastExportMime);
+            if(!lastContentUri.isEmpty())data.putExtra("moduleUri",lastContentUri);
             setResult(RESULT_OK,data);
         }
         super.finish();

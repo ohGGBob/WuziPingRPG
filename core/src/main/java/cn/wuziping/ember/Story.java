@@ -158,7 +158,12 @@ public final class Story {
         if(g.body.enabled&&action>=100){g.body.action(g,action);return;}
         switch(action){
             case ACCEPT:if(chapter==0){chapter=1;g.gold+=20;g.announce("已接取主线 · 寻回失落星火");}break;
-            case PREPARE:if(chapter==1){chapter=2;g.potions=Math.min(5,g.potions+1);g.announce("准备完成 · 北门已开放");}break;
+            case PREPARE:
+                if(chapter!=1)break;
+                /* 按钮写着「领取药剂」。满袋时如果仍把章节推进去，这瓶就没了，而且不能再领。 */
+                if(g.potions>=5){reply(g,1,"药袋已经装满了。空出一瓶的位置，这瓶准备药剂还给你留着。");break;}
+                chapter=2;g.potions++;g.announce("准备完成 · 北门已开放");
+                break;
             case SMITH:
                 if(smithBought)break;
                 if(g.gold<25){reply(g,2,"金币还差一些。清理林里的魔物后，再来找我吧。");break;}
@@ -176,7 +181,9 @@ public final class Story {
             case SIDE:
                 if(sideClaimed){reply(g,3,"这份补给已经交给你了。路上当心。");break;}
                 if(g.kills<12){reply(g,3,"清路还没有完成。等击败十二只魔物后再来，我会替你留着。");break;}
-                sideClaimed=true;g.gold+=30;g.potions=Math.min(5,g.potions+2);reply(g,3,"采药人说路上安全多了。三十枚金币和两瓶药剂，愿你用得上。");break;
+                /* 药袋上限 5。满袋时如果仍然记成已领取，玩家拿不到答应的两瓶，而且不能再来取。 */
+                if(g.potions>3){reply(g,3,"药袋至少要空出两格，才能收下这两瓶药剂。清路的报酬还给你留着。");break;}
+                sideClaimed=true;g.gold+=30;g.potions+=2;reply(g,3,"采药人说路上安全多了。三十枚金币和两瓶药剂，愿你用得上。");break;
             case ENTER:enterForest(g);break;
             case RETURN:enterTown(g);break;
             default:break;

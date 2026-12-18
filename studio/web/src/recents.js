@@ -23,6 +23,31 @@ export function formatForPath(path=''){
   return 'document';
 }
 
+/* 扫描/修图回到首页时，用宿主带回的 MIME 和文件名判断材料类型。
+   修图可以导出图片，也可以导出 ZIP / JSON 工程，不能一律记成图片。 */
+export function formatForModuleResult(id,meta={}){
+  const mime=typeof meta.mime==='string'?meta.mime.toLowerCase().split(';')[0].trim():'';
+  if(mime.startsWith('image/'))return 'image';
+  if(mime==='application/pdf')return 'document';
+  if(mime==='application/zip'||mime==='application/json'||mime==='application/x-zip-compressed')return 'project';
+  const name=[meta.title,meta.path,meta.uri].find(value=>typeof value==='string'&&value.includes('.'))||'';
+  const inferred=formatForPath(name);
+  if(id==='photo'&&inferred==='document')return 'image';
+  return inferred;
+}
+
+/* 同一份扫描再次带回识别文字时：笔记还在且用户没改过，就替换；改过则保留。 */
+export function scanNotePlan(files,textPath,text){
+  const body=typeof text==='string'?text.trim().slice(0,24000):'';
+  const path=typeof textPath==='string'?textPath:'';
+  if(!body)return {action:'none',path};
+  const existing=path?(Array.isArray(files)?files:[]).find(file=>file&&file.path===path):null;
+  if(!existing)return {action:'create',path:'',text:body};
+  if((existing.text||'')===body)return {action:'keep',path:existing.path};
+  if(typeof existing.savedText==='string'&&existing.text!==existing.savedText)return {action:'keep',path:existing.path,dirty:true};
+  return {action:'replace',path:existing.path,text:body};
+}
+
 export function sanitizeRecent(raw){
   const value=raw&&typeof raw==='object'?raw:{};
   const source=RECENT_SOURCES.includes(value.source)?value.source:'import';

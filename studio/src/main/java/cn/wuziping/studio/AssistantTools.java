@@ -14,7 +14,6 @@ import java.io.*;
 import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.regex.Pattern;
 
 /** Original assistant runtime: native HTTP bridge, read-only SAF scanning, guarded cleanup and alarms. */
 public final class AssistantTools {
@@ -141,24 +140,22 @@ public final class AssistantTools {
             DocumentsContract.Document.COLUMN_LAST_MODIFIED},null,null,null);
         JSONArray items=new JSONArray();if(c==null)throw new IOException("目录不可读");
         try{
-            Map<Long,Integer> sizes=new HashMap<>();
-            while(c.moveToNext()){
-                long size=c.isNull(3)?0:c.getLong(3);
-                if(size>0)sizes.put(size,sizes.containsKey(size)?sizes.get(size)+1:1);
+            /* 空目录时 moveToFirst 失败，游标停在末尾。以前紧接着 do-while 读一行，会抛出越界。 */
+            for(ScanListing.Item item:ScanListing.collect(new ScanListing.Rows(){
+                public boolean next(){return c.moveToNext();}
+                public boolean first(){return c.moveToFirst();}
+                public ScanListing.Row current(){return new ScanListing.Row(){
+                    public String documentId(){return c.getString(0);}
+                    public String name(){return c.isNull(1)?"":c.getString(1);}
+                    public String mime(){return c.isNull(2)?"":c.getString(2);}
+                    public long size(){return c.isNull(3)?0:c.getLong(3);}
+                    public long modified(){return c.isNull(4)?0:c.getLong(4);}
+                };}
+            },System.currentTimeMillis())){
+                JSONObject row=new JSONObject();row.put("documentId",item.documentId);row.put("name",item.name);
+                row.put("mime",item.mime);row.put("size",item.size);row.put("modified",item.modified);row.put("reason",item.reason);
+                items.put(row);
             }
-            c.moveToFirst();
-            do{
-                if(items.length()>=400)break;
-                String docId=c.getString(0),name=c.isNull(1)?"":c.getString(1),mime=c.isNull(2)?"":c.getString(2);
-                long size=c.isNull(3)?0:c.getLong(3),modified=c.isNull(4)?0:c.getLong(4);
-                String reason="保留";
-                if(size==0&&!DocumentsContract.Document.MIME_TYPE_DIR.equals(mime))reason="空文件";
-                else if(size>0&&sizes.get(size)!=null&&sizes.get(size)>1)reason="疑似重复（同尺寸，需人工核对）";
-                else if(Pattern.compile("temp|tmp|cache|bak|old|残留",Pattern.CASE_INSENSITIVE).matcher(name).find()&&modified>0&&System.currentTimeMillis()-modified>30L*86400000)reason="超期临时文件（30 天以上）";
-                JSONObject item=new JSONObject();item.put("documentId",docId);item.put("name",name);
-                item.put("mime",mime);item.put("size",size);item.put("modified",modified);item.put("reason",reason);
-                items.put(item);
-            }while(c.moveToNext());
         }finally{c.close();}
         JSONObject out=new JSONObject();out.put("readOnly",true);out.put("authorized",hasTree());
         out.put("generatedAt",System.currentTimeMillis());out.put("items",items);return out;

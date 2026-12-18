@@ -46,6 +46,8 @@ export function addCard(deck,front,back,now,study){
   const d=deckSanitize(deck);
   const f=String(front||'').trim().slice(0,500), b=String(back||'').trim().slice(0,1000);
   if(!f||!b)return {deck:d,ok:false};
+  /* 清洗只留前 500 张。加到末尾仍回报成功的话，下次保存会把新卡丢掉。 */
+  if(d.cards.length>=500)return {deck:d,ok:false,full:true};
   const card=cardSanitize({id:d.nextId,front:f,back:b,due:now||0,study},d.nextId);
   return {deck:{nextId:d.nextId+1,cards:[...d.cards,card]},ok:true,card};
 }

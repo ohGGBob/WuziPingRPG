@@ -28,9 +28,10 @@ export const EXTRA_IDS=['thunder'];
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const num=(v,f)=>Number.isFinite(+v)?+v:f;
 
+const ALL_IDS=[...LAYER_IDS,...EXTRA_IDS];
 export function defaultSoundscape(){
   const layers={};
-  for(const id of LAYER_IDS)layers[id]={on:false,vol:.5};
+  for(const id of ALL_IDS)layers[id]={on:false,vol:.5};
   return {layers,master:.8,preset:'',timerEnd:0};
 }
 
@@ -38,7 +39,7 @@ export function soundscapeSanitize(raw){
   const r=raw&&typeof raw==='object'?raw:{};
   const base=defaultSoundscape();
   const layers={};
-  for(const id of LAYER_IDS){
+  for(const id of ALL_IDS){
     const src=r.layers&&r.layers[id];
     layers[id]={on:!!(src&&src.on),vol:clamp(num(src&&src.vol,.5),0,1)};
   }
@@ -67,7 +68,7 @@ export function applyPreset(state,presetId){
   const p=PRESETS.find(x=>x.id===presetId);
   const s=soundscapeSanitize(state);
   if(!p)return s;
-  for(const id of LAYER_IDS)s.layers[id]={on:false,vol:.5};
+  for(const id of ALL_IDS)s.layers[id]={on:false,vol:.5};
   for(const [id,v] of Object.entries(p.mix)){
     if(s.layers[id])s.layers[id]={on:true,vol:clamp(v,0,1)};
   }
@@ -100,5 +101,5 @@ export function fadeGain(remainingSec,fadeSec=20){
 }
 export function activeLayers(state){
   const s=soundscapeSanitize(state);
-  return LAYER_IDS.filter(id=>s.layers[id].on);
+  return ALL_IDS.filter(id=>s.layers[id]&&s.layers[id].on);
 }

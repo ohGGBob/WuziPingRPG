@@ -71,8 +71,11 @@ function staticCheck(root) {
 }
 
 async function reloadSavedWorkspace(page) {
-  // The app updates this status when the host acknowledges its latest revision.
-  await page.waitForFunction(() => /草稿已保存|保存失败/.test(document.querySelector('#saveState').textContent));
+  // 自动保存有 450ms 延迟。若上一次已经显示「草稿已保存」，不等待就会在新修改落盘前刷新。
+  await page.evaluate(() => {
+    if (window.Studio && typeof window.Studio.flush === 'function') window.Studio.flush();
+  });
+  await page.waitForFunction(() => /草稿已保存|保存失败/.test(document.querySelector('#saveState').textContent || ''));
   assert.equal(await page.locator('#saveState').textContent(), '草稿已保存');
   await page.reload({waitUntil: 'networkidle'});
   await page.waitForSelector('#landing[data-ready="1"]');

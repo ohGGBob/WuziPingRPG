@@ -10,6 +10,9 @@ test('daysUntil counts calendar days',()=>{
   assert.equal(daysUntil('2026-12-14',NOW),30);
   assert.equal(daysUntil('2026-11-13',NOW),-1);
   assert.ok(Number.isNaN(daysUntil('bad',NOW)));
+  assert.ok(Number.isNaN(daysUntil('2026-02-31',NOW)));
+  assert.ok(Number.isNaN(daysUntil('2026-02-29',NOW)));
+  assert.equal(daysUntil('2024-02-29',new Date(2024,1,1)),28);
 });
 
 test('todayStr pads',()=>{
@@ -25,12 +28,24 @@ test('examsSanitize drops invalid and dedupes ids',()=>{
   assert.ok(s.nextId>Math.max(...ids));
 });
 
+test('addExam refuses the 51st task instead of reporting success',()=>{
+  const exams=[];
+  for(let i=0;i<50;i++)exams.push({id:i+1,name:'任务'+i,date:'2026-12-01',milestones:[],nextM:1});
+  const r=addExam({nextId:51,exams},'新任务','2026-12-02');
+  assert.equal(r.ok,false);
+  assert.equal(r.full,true);
+  assert.equal(r.store.exams.length,50);
+  assert.equal(r.store.exams.some(e=>e.name==='新任务'),false);
+});
+
 test('addExam rejects blank/bad date/dup',()=>{
   let s=examsSanitize(null);
   const r=addExam(s,'执业医考','2026-12-20');
   assert.equal(r.ok,true);
   assert.equal(addExam(r.store,'','2026-12-20').ok,false);
   assert.equal(addExam(r.store,'x','bad').ok,false);
+  assert.equal(addExam(r.store,'x','2026-02-31').ok,false);
+  assert.equal(examsSanitize({exams:[{name:'闰日',date:'2026-02-31'}]}).exams.length,0);
   assert.equal(addExam(r.store,'执业医考','2026-12-20').dup,true);
 });
 

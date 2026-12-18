@@ -26,6 +26,12 @@ public final class HistoryTests {
   Game alt=new Game();alt.startDream();choose(alt,0);alt.history.start(alt);choose(alt,0);killAll(alt);alt.update(.01f,new Game.Input());int levelBefore=alt.level,xpBefore=alt.xp;choose(alt,1);check(alt.history.stage==9&&(alt.level>levelBefore||alt.xp>xpBefore),"protect documents grants XP");
   alt=roundtrip(alt);alt.resume();killAll(alt);alt.update(.01f,new Game.Input());choose(alt,1);check(alt.inTown()&&alt.history.stage==0,"retreat at second choice");
   Game v10state=new Game();v10state.startDream();choose(v10state,0);v10state.history.start(v10state);choose(v10state,0);byte[] v10=LegacySaves.snapshot(v10state,10);Game v10loaded=Game.load(new ByteArrayInputStream(v10));check(v10loaded.history.stage==5&&v10loaded.history.suspended.length>0,"0.2.6 version 10 battle saves load");
+  Game full=new Game();full.startDream();choose(full,0);full.potions=5;full.history.start(full);choose(full,0);killAll(full);full.update(.01f,new Game.Input());
+  check(full.story.dialogue.options[0].contains("药袋已满"),"full bag labels the rescue choice");
+  choose(full,0);check(full.history.stage==9&&full.potions==5&&!full.bannerText.contains("+1"),"full bag rescue does not invent a potion");
+  killAll(full);full.update(.01f,new Game.Input());choose(full,0);killAll(full);full.update(.01f,new Game.Input());
+  boolean told=false;for(String page:full.story.dialogue.pages)if(page.contains("药袋已满"))told=true;
+  check(full.history.stage==7&&full.potions==5&&told,"ending does not claim a potion the bag cannot hold");
   System.out.println("History battles, branching, death, retry, retreat, XP and legacy saves passed");
  }
 }

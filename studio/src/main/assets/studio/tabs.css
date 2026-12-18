@@ -570,7 +570,11 @@ body.studio-tab-profile .statusbar {
 .weekboard-detail-actions { display: flex; gap: 8px; margin-top: 4px; }
 .weekboard-detail-actions button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .weekboard-detail-actions .primary { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-.weekboard-detail-actions .weekboard-detail-close { margin-left: auto; padding: 0 9px; }
+.weekboard-detail-actions .weekboard-detail-close,
+.weekboard-detail > .weekboard-detail-close { margin-left: auto; padding: 0 9px; }
+.weekboard-detail > .weekboard-detail-close { justify-self: end; }
+.weekboard-detail-course { display: grid; gap: 4px; }
+.weekboard-detail-course + .weekboard-detail-course { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 
 @media (max-width: 360px) {
   .studio-tab-head h1 { font-size: 25px; }

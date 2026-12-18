@@ -54,7 +54,7 @@ export function todayTasks(state,now){
     undoneHabits:undone.map(h=>({id:h.id,name:h.name})),
     coursesToday:courses.length,
     nowCourse:status.now?{name:status.now.name,place:status.now.place}:null,
-    nextCourse:status.next?{name:status.next.course.name,day:status.next.day,deltaMin:status.next.deltaMin}:null
+    nextCourse:status.next?{name:status.next.course.name,day:status.next.day,week:status.next.week,deltaMin:status.next.deltaMin}:null
   };
 }
 
