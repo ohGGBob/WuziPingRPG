@@ -28,6 +28,16 @@ test('habitSanitize requires name, keeps valid date keys',()=>{
   assert.equal(isChecked(toggleCheck(book,3,'2026-03-01').habits[0],'2026-03-01'),true);
 });
 
+test('addHabit refuses the 101st habit instead of reporting success',()=>{
+  const habits=[];
+  for(let i=0;i<100;i++)habits.push({id:i+1,name:'习惯'+i,created:NOW,checks:{}});
+  const r=addHabit({nextId:101,habits},'新习惯',NOW);
+  assert.equal(r.ok,false);
+  assert.equal(r.full,true);
+  assert.equal(r.book.habits.length,100);
+  assert.equal(r.book.habits.some(h=>h.name==='新习惯'),false);
+});
+
 test('habitsSanitize dedupes ids and advances nextId',()=>{
   const b=habitsSanitize({nextId:1,habits:[{id:1,name:'a'},{id:1,name:'b'}]});
   const ids=b.habits.map(h=>h.id);

@@ -76,6 +76,15 @@ test('importCards assigns unique increasing ids',()=>{
   assert.ok(res.deck.nextId>Math.max(...ids));
 });
 
+test('importCards stops at 500 instead of appending cards that the next save drops',()=>{
+  const cards=[];
+  for(let i=0;i<500;i++)cards.push({id:i+1,front:'f'+i,back:'b'+i});
+  const res=importCards({nextId:501,cards},'正面,背面\n新卡,背面\n另一张,背面',NOW);
+  assert.equal(res.added,0);
+  assert.equal(res.deck.cards.length,500);
+  assert.equal(res.errors.some(e=>e.includes('500')),true);
+});
+
 test('parseMistakes maps Chinese headers and mastery text',()=>{
   const r=parseMistakes('科目,标题,题目,答案,错因,掌握度\n数学,求根,x^2-5x+6=0,x=2或3,符号弄反,已掌握\n黑客,题2,q2,a2,r2,模糊');
   assert.equal(r.items.length,2);

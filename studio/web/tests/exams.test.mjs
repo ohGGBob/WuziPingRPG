@@ -28,6 +28,16 @@ test('examsSanitize drops invalid and dedupes ids',()=>{
   assert.ok(s.nextId>Math.max(...ids));
 });
 
+test('addExam refuses the 51st task instead of reporting success',()=>{
+  const exams=[];
+  for(let i=0;i<50;i++)exams.push({id:i+1,name:'任务'+i,date:'2026-12-01',milestones:[],nextM:1});
+  const r=addExam({nextId:51,exams},'新任务','2026-12-02');
+  assert.equal(r.ok,false);
+  assert.equal(r.full,true);
+  assert.equal(r.store.exams.length,50);
+  assert.equal(r.store.exams.some(e=>e.name==='新任务'),false);
+});
+
 test('addExam rejects blank/bad date/dup',()=>{
   let s=examsSanitize(null);
   const r=addExam(s,'执业医考','2026-12-20');

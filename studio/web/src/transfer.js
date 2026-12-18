@@ -121,12 +121,16 @@ export function importCards(deck,text,now,delimiter){
   const d=deckSanitize(deck);
   const {items,errors,hasHeader}=parseCards(text,delimiter);
   const seen=new Set(d.cards.map(c=>c.front.trim().toLowerCase()));
-  let added=0,skipped=0;
+  let added=0,skipped=0,capped=false;
   let nextId=d.nextId;
   const cards=[...d.cards];
   for(const it of items){
     const key=it.front.trim().toLowerCase();
     if(seen.has(key)){skipped++;continue;}
+    if(cards.length>=500){
+      if(!capped){errors.push('卡片已达 500 张，其余没有导入');capped=true;}
+      continue;
+    }
     seen.add(key);
     const card={...it,id:nextId++,due:it.due||now||0};
     cards.push(card);added++;

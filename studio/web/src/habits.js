@@ -61,6 +61,8 @@ export function addHabit(book,name,now){
   const n=String(name||'').trim().slice(0,40);
   if(!n)return {book:b,ok:false};
   if(b.habits.some(h=>h.name===n))return {book:b,ok:false,dup:true};
+  /* 清洗只留前 100 个。加到末尾仍回报成功的话，下次保存会把新习惯丢掉。 */
+  if(b.habits.length>=100)return {book:b,ok:false,full:true};
   const habit={id:b.nextId,name:n,created:now||0,checks:{}};
   return {book:{nextId:b.nextId+1,habits:[...b.habits,habit]},ok:true,habit};
 }

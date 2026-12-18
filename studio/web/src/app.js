@@ -2397,7 +2397,7 @@ on('cardsSave',()=>{
     notify('卡片已修改，复习进度保留');renderCards();scheduleSave();return;
   }
   const r=addCard(state.cards,f,b,Date.now());
-  if(!r.ok){notify('正面和背面都要填写。');return;}
+  if(!r.ok){notify(r.full?'卡片已达 500 张。':'正面和背面都要填写。');return;}
   state.cards=r.deck;$('cardsFront').value='';$('cardsBack').value='';
   notify('已添加卡片');renderCards();scheduleSave();
 });
@@ -2629,7 +2629,7 @@ function renderHabits(){
 }
 on('habitAddBtn',()=>{
   const el=$('habitName');const r=addHabit(state.habits,el.value,Date.now());
-  if(!r.ok){notify(r.dup?'这个习惯已经有了。':'先输入习惯名称。');return;}
+  if(!r.ok){notify(r.full?'习惯已达 100 个。':r.dup?'这个习惯已经有了。':'先输入习惯名称。');return;}
   state.habits=r.book;el.value='';renderHabits();scheduleSave();
 });
 {const hn=$('habitName');if(hn)hn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('habitAddBtn').click();}});}
@@ -3165,7 +3165,7 @@ on('examCancel',()=>examCloseForm());
 on('examSave',()=>{
   const name=$('examName').value,date=$('examDate').value;
   const r=examEditId!=null?updateExam(state.exams,examEditId,name,date):addExam(state.exams,name,date);
-  if(!r.ok){notify(r.dup?'这个任务已经排过了。':'填好任务名和日期。');return;}
+  if(!r.ok){notify(r.full?'任务已达 50 条。':r.dup?'这个任务已经排过了。':'填好任务名和日期。');return;}
   state.exams=r.store;examCloseForm();renderExams();scheduleSave();
 });
 

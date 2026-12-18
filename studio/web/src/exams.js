@@ -64,6 +64,8 @@ export function addExam(store,name,date){
   const n=String(name||'').trim().slice(0,40);
   if(!n||!Number.isFinite(parseDay(date)))return {store:s,ok:false};
   if(s.exams.some(e=>e.name===n&&e.date===date))return {store:s,ok:false,dup:true};
+  /* 清洗只留前 50 条。加到末尾仍回报成功的话，下次保存会把新任务丢掉。 */
+  if(s.exams.length>=50)return {store:s,ok:false,full:true};
   const exam={id:s.nextId,name:n,date,milestones:[],nextM:1};
   return {store:{nextId:s.nextId+1,exams:[...s.exams,exam]},ok:true,exam};
 }
